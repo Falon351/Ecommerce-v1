@@ -9,7 +9,7 @@ window.STORE = {
   heroEyebrow: 'PAÑALES Y CUIDADO DEL BEBÉ',
   heroTitle: 'Suave para ellos.\nSimple para vos.',
   heroText: 'Pañales, toallitas y esenciales para acompañar cada etapa.',
-  heroImage: './img/hero.png',
+  heroImage: './img/bebe.jpeg',
   currency: 'ARS',
   locale: 'es-AR',
   contact: { whatsapp: '', instagram: '', email: '' },

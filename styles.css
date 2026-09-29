@@ -153,14 +153,15 @@ a {
   border-radius: 24px;
   overflow: hidden;
   margin-top: 27px;
-  background: #d7ecfb;
+  background: rgba(135, 207, 235, 0.733);
 }
 .hero-image {
-  position: absolute;
+  position:absolute;
   inset: 0;
-  background-image: url("assets/hero.png");
-  background-size: cover;
-  background-position: center;
+  background-image: url("/img/bebe.jpeg");
+  background-size:auto  100%;
+  background-position: RIGHT;
+  background-repeat: no-repeat;
 }
 .hero-content {
   position: relative;

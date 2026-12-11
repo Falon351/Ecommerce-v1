@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: panales
+      POSTGRES_USER: panales
+      POSTGRES_PASSWORD: panales_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - panales_pg:/var/lib/postgresql/data
+  app:
+    build: .
+    command: ["sh", "-c", "npm run db:migrate && npm start"]
+    depends_on:
+      - db
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://panales:panales_dev@db:5432/panales
+      DATABASE_SSL: "false"
+      NODE_ENV: development
+
+volumes:
+  panales_pg:

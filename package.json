@@ -1,0 +1,39 @@
+{
+  "name": "panales-ayacucho-produccion",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Ecommerce Pañales Ayacucho preparado para producción",
+  "main": "server.js",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "npm run build && node --test tests/*.test.cjs",
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:migrate": "node scripts/migrate.js",
+    "db:seed": "node scripts/seed.js",
+    "db:init": "node scripts/init-production.js",
+    "check:production": "node scripts/check-production.js",
+    "deploy:prepare": "npm run check:production && npm run db:migrate && npm run db:init"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cloudinary": "^2.7.0",
+    "compression": "^1.8.2",
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "express-session": "^1.18.2",
+    "helmet": "^8.1.0",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.2.1",
+    "pg": "^8.16.3",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

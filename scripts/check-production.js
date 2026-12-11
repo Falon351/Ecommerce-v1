@@ -1,0 +1,38 @@
+require('dotenv').config();
+const fs = require('node:fs');
+const path = require('node:path');
+const { normalizeWhatsapp } = require('../lib/store-contact');
+
+function configurationErrors(env) {
+  const errors = [];
+  if (env.NODE_ENV !== 'production') errors.push('NODE_ENV debe ser production en el hosting.');
+  try {
+    const url = new URL(env.DATABASE_URL);
+    if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname) throw new Error();
+  } catch { errors.push('DATABASE_URL debe ser una conexión PostgreSQL válida.'); }
+  for (const key of ['SESSION_SECRET', 'RECOVERY_PEPPER']) {
+    if (String(env[key] || '').length < 32) errors.push(`${key} debe tener al menos 32 caracteres aleatorios.`);
+  }
+  if (env.RECOVERY_PEPPER && env.RECOVERY_PEPPER === env.SESSION_SECRET) errors.push('Usá secretos diferentes para sesiones y recuperación.');
+  if (!/^\d{10,15}$/.test(normalizeWhatsapp(env.STORE_WHATSAPP))) errors.push('STORE_WHATSAPP debe incluir país y área.');
+  for (const key of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM']) {
+    if (!String(env[key] || '').trim()) errors.push(`Falta ${key}.`);
+  }
+  if (env.SMTP_FROM && (!env.SMTP_FROM.includes('@') || /localhost/i.test(env.SMTP_FROM))) errors.push('SMTP_FROM debe usar un remitente real autorizado por tu proveedor.');
+  const port = Number(env.SMTP_PORT || 587);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) errors.push('SMTP_PORT no es válido.');
+  return errors;
+}
+
+if (require.main === module) {
+  const errors = configurationErrors(process.env);
+  if (!fs.existsSync(path.join(__dirname, '..', 'dist', 'manifest.json'))) errors.push('Falta compilar la web con npm run build.');
+  if (errors.length) {
+    console.error('Configuración pendiente de producción:\n- ' + errors.join('\n- '));
+    process.exitCode = 1;
+  } else {
+    console.log('Configuración de producción completa. Las credenciales se verifican al conectar los servicios.');
+  }
+}
+
+module.exports = { configurationErrors };

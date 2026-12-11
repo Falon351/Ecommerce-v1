@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pañales Ayacucho | Pañales y cuidado</title>
+  <meta name="description" content="Pañalera Ayacucho: pañales para adultos, higiene y cuidado diario. Venta particular y mayorista.">
+  <link rel="icon" type="image/png" href="./img/logo-ayacucho.png">
+  <link rel="preload" as="image" href="/img/adultos-mayores.jpg" fetchpriority="high">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="announcement" id="announcement">Todo para su cuidado, en un solo lugar</div>
+  <header class="header">
+    <div class="shell header-inner">
+      <a class="brand" href="#inicio" aria-label="Volver al inicio">
+        <img src="./img/logo-ayacucho.png" alt="Logo Pañales Ayacucho" class="brand-icon">
+        <span><strong id="brandName">Pañales Ayacucho</strong><small id="brandDescriptor">pañales & cuidado</small></span>
+      </a>
+      <nav aria-label="Principal"><a href="#productos">Productos</a><a href="#como-comprar">Cómo comprar</a></nav>
+      <div class="header-actions">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
+        <div class="account-wrap">
+          <button class="account-button" id="accountButton" aria-label="Ingresar a mi cuenta" aria-expanded="false"><span class="account-icon">♡</span><span id="accountLabel">Ingresar</span><span class="account-chevron" id="accountChevron">⌄</span></button>
+          <div class="account-menu" id="accountMenu" hidden>
+            <div class="account-menu-head"><span id="accountRoleBadge">CUENTA</span><strong id="accountMenuName">Mi cuenta</strong><small id="accountMenuHint"></small></div>
+            <button class="account-menu-action owner-only" id="adminPanelButton" hidden><span>▦</span> Panel del dueño</button>
+            <button class="account-menu-action danger" id="logoutButton"><span>↪</span> Cerrar sesión</button>
+          </div>
+        </div>
+        <button class="search-toggle" id="searchToggle" aria-label="Buscar productos" title="Buscar productos"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+        <button class="cart-button" id="cartButton" aria-label="Abrir carrito"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.1 11h11.6l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span>Mi carrito</span><b id="cartCount">0</b></button>
+      </div>
+    </div>
+    <div class="mobile-menu" id="mobileMenu" hidden>
+      <div class="shell mobile-menu-inner"><a href="#productos">Productos</a><a href="#como-comprar">Cómo comprar</a><button type="button" id="mobileWholesaleButton">Soy mayorista</button></div>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="hero shell">
+      <div class="hero-image" role="img" aria-label="Dos adultos mayores sonriendo, juntos y cómodos"></div>
+      <div class="hero-content"><p class="eyebrow" id="heroEyebrow">BIENESTAR Y CUIDADO PARA ADULTOS</p><h1 id="heroTitle">Comodidad y cuidado.
+Todos los días.</h1><p id="heroText">Pañales para adultos y productos de higiene para vivir cada día con comodidad y confianza.</p><a href="#productos" class="primary-button">Explorar productos <span>↗</span></a></div>
+      <div class="hero-note"><span>✳</span> Cuidar cada momento</div>
+    </section>
+
+
+    <section class="benefits shell" aria-label="Información de compra">
+      <div><span class="benefit-icon">♡</span><span><strong>Elegí con tranquilidad</strong><small>Productos para cada etapa</small></span></div>
+      <div><span class="benefit-icon">◌</span><span><strong>Precios mayoristas</strong><small>Acceso exclusivo para comercios</small></span></div>
+      <div><span class="benefit-icon">✉</span><span><strong>Pedido por WhatsApp</strong><small>El pago y la entrega se coordinan personalmente</small></span></div>
+    </section>
+
+    <section class="catalog shell" id="productos">
+      <div class="section-heading"><div><p class="eyebrow">EL CATÁLOGO</p><h2>Un poquito de todo para su día a día<span>.</span></h2></div><p id="catalogIntro">Encontrá pañales y productos de higiene para tu cuidado y el de quienes querés.</p></div>
+      <div class="catalog-tools"><div class="filters" id="filters"></div><label class="search-box" id="searchBox"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="searchInput" type="search" placeholder="Buscar productos"></label></div>
+      <div class="product-grid" id="productGrid"></div>
+      <button class="secondary-button load-more" id="loadMoreProducts" type="button" hidden>Ver más productos</button>
+      <p class="empty-results" id="emptyResults" hidden>No encontramos productos con esa búsqueda.</p>
+    </section>
+
+    <section class="how shell" id="como-comprar">
+      <div class="how-copy"><p class="eyebrow">ASÍ DE SIMPLE</p><h2>Armá tu carrito y terminá de coordinar por WhatsApp.</h2><p>Elegí tus productos como particular o mayorista. Cuando termines, enviamos el resumen del carrito al WhatsApp del negocio para coordinar stock, entrega y forma de pago.</p><a href="#productos" class="text-link">Ver productos <span>↗</span></a></div>
+      <div class="steps"><div><b>01</b><span>Elegí tus productos</span></div><div><b>02</b><span>Revisá cantidades y precios</span></div><div><b>03</b><span>Enviá el carrito por WhatsApp</span></div><div><b>04</b><span>Coordiná pago y entrega con el local</span></div></div>
+    </section>
+  </main>
+
+  <footer><div class="shell footer-inner"><div><div class="footer-brand" id="footerBrand">Pañales Ayacucho</div><p>Para acompañar cada etapa.</p></div><div><strong>Explorá</strong><a href="#productos">Productos</a><a href="#como-comprar">Cómo comprar</a></div><div><strong>Contacto</strong><a id="footerWhatsapp" href="#">WhatsApp</a><a id="footerInstagram" href="#">Instagram</a><a id="footerEmail" href="#">Correo electrónico</a></div></div><div class="shell footer-bottom"><span id="footerCopyright"></span><span>Precios sujetos a actualización.</span></div></footer>
+
+  <a class="floating-whatsapp" id="floatingWhatsapp" target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp" title="Escribinos por WhatsApp" hidden>
+    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M26.8 5.2A15.1 15.1 0 0 0 3.1 23.4L1 31l7.8-2a15 15 0 0 0 7.2 1.8h.1A15.1 15.1 0 0 0 26.8 5.2ZM16.1 28.3a12.5 12.5 0 0 1-6.4-1.7l-.5-.3-4.6 1.2 1.2-4.5-.3-.5a12.6 12.6 0 1 1 10.6 5.8Zm6.9-9.4c-.4-.2-2.2-1.1-2.6-1.2-.3-.1-.6-.2-.8.2-.3.4-1 1.2-1.2 1.4-.2.3-.4.3-.8.1-.4-.2-1.6-.6-3-1.9-1.1-1-1.9-2.2-2.1-2.6-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.6.1-.3 0-.5-.1-.7-.1-.2-.8-2-1.1-2.8-.3-.7-.6-.6-.8-.6h-.7c-.3 0-.7.1-1 .5-.3.4-1.3 1.3-1.3 3.1s1.3 3.6 1.5 3.8c.2.3 2.6 4 6.4 5.6.9.4 1.6.6 2.1.7.9.3 1.7.2 2.4.2.7-.1 2.2-.9 2.5-1.8.3-.9.3-1.6.2-1.8-.1-.2-.3-.3-.7-.5Z"/></svg>
+  </a>
+  <div class="cart-notice" id="cartNotice">
+    <span class="cart-notice-icon" id="cartNoticeIcon" aria-hidden="true"></span>
+    <div id="cartNoticeText" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+  <div class="overlay" id="overlay" hidden></div>
+
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" hidden>
+    <div class="drawer-head"><div><small>TU SELECCIÓN</small><h2>Mi carrito <span id="drawerCount"></span></h2></div><button class="close-button" data-close="drawer" type="button" aria-label="Cerrar"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div class="drawer-body" id="cartItems"></div>
+    <div class="drawer-foot">
+      <p><span>Subtotal</span><strong id="subtotal"></strong></p>
+      <small id="deliveryText"></small>
+      <label class="checkout-name" for="checkoutName">Nombre para el pedido
+        <input id="checkoutName" name="customerName" autocomplete="name" minlength="2" maxlength="100" required placeholder="Ej. María González" aria-describedby="checkoutNameHelp">
+      </label>
+      <small class="checkout-name-help" id="checkoutNameHelp">Lo incluiremos junto al número de pedido.</small>
+      <button class="primary-button checkout whatsapp-checkout" id="startCheckout" type="button">Enviar pedido por WhatsApp ↗</button>
+      <div class="drawer-secondary-actions"><button class="secondary-button" id="copyOrder" type="button">Copiar pedido</button><button class="tertiary-button" id="clearCart" type="button">Vaciar carrito</button></div>
+      <p class="checkout-note" id="checkoutNote" role="status"></p>
+    </div>
+  </aside>
+
+  <section class="modal auth-only-modal" id="authModal" role="dialog" aria-modal="true" hidden>
+    <button class="modal-close close-button" data-close="authModal" type="button" aria-label="Cerrar"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div class="auth-grid">
+      <div class="auth-copy"><img src="./img/logo-ayacucho.png" alt="Logo Pañales Ayacucho"><p class="eyebrow">MI CUENTA</p><h2>Ingresá a tu cuenta particular.</h2><p>Accedé con tu correo y contraseña. Si todavía no tenés cuenta, podés crear una cuenta particular en un formulario separado.</p></div>
+      <div class="auth-panel">
+        <div class="form-title"><h3>Iniciar sesión</h3><p>Ingresá con tu correo electrónico.</p></div>
+        <form id="loginForm" class="form-stack"><label>Correo electrónico<input type="email" name="email" required placeholder="nombre@correo.com"></label><label>Contraseña<input type="password" name="password" required placeholder="••••••••"></label><div class="form-help-row"><button type="button" class="link-button" data-forgot="regular">¿Olvidaste tu contraseña?</button><button type="button" class="link-button" id="wholesaleSwitch">Soy mayorista</button></div><button class="primary-button" type="submit">Ingresar</button><button class="secondary-button" type="button" id="openRegister">Crear cuenta particular</button><p class="form-message" id="loginMessage"></p></form>
+      </div>
+    </div>
+  </section>
+
+  <section class="modal account-form-modal" id="registerModal" role="dialog" aria-modal="true" hidden>
+    <button class="modal-close close-button" data-close="registerModal" type="button" aria-label="Cerrar"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div class="account-form-wrap">
+      <div class="form-title"><p class="eyebrow">CUENTA PARTICULAR</p><h3>Crear cuenta</h3><p>Registrate para completar tus compras más rápido.</p></div>
+      <form id="registerForm" class="form-stack"><label>Nombre y apellido<input name="name" autocomplete="name" required></label><label>Correo electrónico<input type="email" name="email" autocomplete="email" required></label><label>Teléfono<input name="phone" autocomplete="tel" required></label><label>Contraseña<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><button class="primary-button" type="submit">Crear cuenta particular</button><button class="secondary-button" type="button" id="backToLoginFromRegister">Ya tengo cuenta</button><p class="form-message" id="registerMessage"></p></form>
+    </div>
+  </section>
+
+  <section class="modal account-form-modal" id="wholesaleModal" role="dialog" aria-modal="true" hidden>
+    <button class="modal-close close-button" data-close="wholesaleModal" type="button" aria-label="Cerrar"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div class="account-form-wrap">
+      <div class="form-title"><p class="eyebrow">ACCESO MAYORISTA</p><h3>Ingresar como mayorista</h3><p>Usá el DNI y la contraseña asignados por Pañales Ayacucho. Las cuentas mayoristas las crea únicamente el dueño.</p></div>
+      <form id="wholesaleLoginForm" class="form-stack"><label>DNI<input name="dni" inputmode="numeric" required placeholder="30111222"></label><label>Contraseña<input type="password" name="password" required placeholder="••••••••"></label><div class="form-help-row"><button type="button" class="link-button" data-forgot="wholesale">¿Olvidaste tu contraseña?</button><button type="button" class="link-button" id="backRegular">Soy particular</button></div><button class="primary-button" type="submit">Ingresar como mayorista</button><p class="form-message" id="wholesaleMessage"></p></form>
+    </div>
+  </section>
+
+  <section class="modal recovery-modal" id="recoveryModal" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle" hidden>
+    <button class="modal-close close-button" data-close="recoveryModal" type="button" aria-label="Cerrar"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div class="recovery-layout">
+      <div class="recovery-copy">
+        <img src="./img/logo-ayacucho.png" alt="Logo Pañales Ayacucho">
+        <p class="eyebrow">RECUPERAR ACCESO</p>
+        <h2 id="recoveryTitle">Restablecé tu contraseña</h2>
+        <p id="recoveryIntro">Ingresá el correo asociado a tu cuenta. Te enviaremos un código de verificación.</p>
+      </div>
+      <div class="recovery-panel">
+        <form id="recoveryRequestForm" class="form-stack">
+          <label>Correo electrónico<input type="email" name="email" required placeholder="nombre@correo.com" autocomplete="email"></label>
+          <button class="primary-button" type="submit">Enviar código</button>
+          <button class="secondary-button" type="button" id="recoveryBackLogin">Volver al inicio de sesión</button>
+          <p class="form-message" id="recoveryRequestMessage" role="status"></p>
+          <div class="demo-code" id="recoveryDemoCode" hidden></div>
+        </form>
+        <form id="recoveryVerifyForm" class="form-stack" hidden>
+          <div class="form-title"><h3>Verificá tu correo</h3><p>Ingresá el código de 6 dígitos y elegí una contraseña nueva.</p></div>
+          <label>Código de verificación<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="000000" autocomplete="one-time-code"></label>
+          <label>Nueva contraseña<input type="password" name="password" minlength="8" required placeholder="Mínimo 8 caracteres" autocomplete="new-password"></label>
+          <label>Repetir contraseña<input type="password" name="confirmPassword" minlength="8" required placeholder="Repetí la contraseña" autocomplete="new-password"></label>
+          <button class="primary-button" type="submit">Cambiar contraseña</button>
+          <button class="secondary-button" type="button" id="resendRecovery">Reenviar código</button>
+          <p class="form-message" id="recoveryVerifyMessage" role="status"></p>
+        </form>
+        <div class="recovery-success" id="recoverySuccess" hidden>
+          <div class="success-icon">✓</div>
+          <h3>Contraseña actualizada</h3>
+          <p>Ya podés volver a iniciar sesión con tu nueva contraseña.</p>
+          <button class="primary-button" id="recoveryGoLogin" type="button">Volver a ingresar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="modal order-detail-modal" id="orderDetailModal" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle" hidden>
+    <button class="modal-close close-button" data-close="orderDetailModal" type="button" aria-label="Cerrar"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div class="modal-heading"><p class="eyebrow">DETALLE DEL PEDIDO</p><h2 id="orderDetailTitle">Pedido</h2><p id="orderDetailMeta"></p></div>
+    <div id="orderDetailBody" class="order-detail-body"></div>
+    <p id="orderDetailMessage" class="form-message" role="status"></p>
+    <div class="order-detail-actions">
+      <button class="order-paid-button" id="markOrderPaid" type="button" hidden>Marcar como pagado</button>
+      <button class="secondary-button compact" data-close="orderDetailModal" type="button">Volver a solicitudes</button>
+    </div>
+  </section>
+
+  <section class="modal admin-modal" id="adminModal" role="dialog" aria-modal="true" hidden>
+    <button class="modal-close close-button" data-close="adminModal" type="button" aria-label="Cerrar"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div class="admin-shell">
+      <aside class="admin-sidebar">
+        <div class="admin-brand"><img src="./img/logo-ayacucho.png" alt=""><div><small>PANEL PRIVADO</small><strong>Gestión del local</strong></div></div>
+        <nav class="admin-tabs" aria-label="Secciones del panel">
+          <button class="active" data-admin-tab="dashboard"><span>⌂</span><span>Resumen</span></button>
+          <button data-admin-tab="products"><span>▦</span><span>Productos</span></button>
+          <button data-admin-tab="categories"><span>◫</span><span>Categorías</span></button>
+          <button data-admin-tab="wholesalers"><span>♙</span><span>Mayoristas</span></button>
+          <button data-admin-tab="orders"><span>✉</span><span>Solicitudes</span></button>
+        </nav>
+        <div class="admin-sidebar-note"><strong>Tip</strong><span>Los cambios se guardan en la base de datos y quedan disponibles para todos los dispositivos.</span></div>
+      </aside>
+      <div class="admin-content">
+        <div class="admin-topbar"><div><p class="eyebrow">PAÑALES AYACUCHO</p><h2 id="adminSectionTitle">Resumen del negocio</h2><p id="adminSectionText">Accesos rápidos y estado general de la tienda.</p></div></div>
+        <p id="adminLoadMessage" class="form-message" role="status"></p>
+
+        <div id="adminDashboard" class="admin-pane">
+          <div class="admin-stats">
+            <article><span>Productos</span><strong id="statProducts">0</strong><small>en catálogo</small></article>
+            <article><span>Categorías</span><strong id="statCategories">0</strong><small>rubros activos</small></article>
+            <article><span>Mayoristas</span><strong id="statWholesalers">0</strong><small>cuentas activas</small></article>
+            <article><span>Stock total</span><strong id="statStock">0</strong><small>unidades</small></article>
+            <article class="warning-stat"><span>Stock bajo</span><strong id="statLowStock">0</strong><small>productos con 5 o menos</small></article>
+            <article><span>Pendientes</span><strong id="statOrders">0</strong><small>solicitudes por revisar</small></article>
+          </div>
+          <div class="admin-quick-actions">
+            <button data-admin-go="products"><span>＋</span><div><strong>Cargar un producto</strong><small>Nombre, precios, stock e imagen</small></div></button>
+            <button data-admin-go="categories"><span>◫</span><div><strong>Administrar categorías</strong><small>Creá rubros para nuevos productos</small></div></button>
+            <button data-admin-go="wholesalers"><span>♙</span><div><strong>Crear mayorista</strong><small>Generá su acceso con DNI y contraseña</small></div></button>
+            <button data-admin-go="orders"><span>✉</span><div><strong>Ver solicitudes</strong><small>Revisá los carritos enviados a WhatsApp</small></div></button>
+          </div>
+          <div class="admin-settings-grid">
+            <div class="admin-card whatsapp-setting-card">
+              <div><small>CANAL DE PEDIDOS</small><h3>WhatsApp del negocio</h3><p>Este número recibe el resumen cuando un cliente termina de armar su carrito.</p></div>
+              <form id="whatsappSettingsForm" class="whatsapp-setting-form"><label>Número con código de país<input id="ownerWhatsappInput" name="whatsapp" inputmode="tel" placeholder="Ej. 5493624XXXXXX"></label><button class="secondary-button" type="submit">Guardar número</button><span id="whatsappSettingsMessage"></span></form>
+            </div>
+            <div class="admin-card backup-card">
+              <div><small>RESPALDO</small><h3>Protegé los datos de la tienda</h3><p>Descargá una copia JSON de los datos principales cuando quieras conservar un respaldo adicional.</p></div>
+              <div class="backup-actions"><button class="secondary-button" id="backupExport" type="button">Descargar respaldo</button><span id="backupMessage" role="status"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminProducts" class="admin-pane" hidden>
+          <div class="admin-card product-create-card">
+            <div class="admin-card-heading"><div><small>NUEVO PRODUCTO</small><h3>Cargar producto</h3><p>Completá los datos y elegí una imagen desde tu computadora.</p></div></div>
+            <form id="createProductForm" class="product-create-form">
+              <div class="product-image-picker">
+                <input type="file" id="productImageInput" name="image" accept="image/png,image/webp" aria-describedby="productImageHelp" hidden>
+                <button type="button" id="pickProductImage" class="image-picker-button"><span id="productImagePreview"><b>＋</b><small>Agregar imagen</small></span></button>
+                <small id="productImageHelp">PNG o WebP sin fondo, hasta 5 MB. Al guardar, centramos el producto y ajustamos su tamaño automáticamente.</small>
+              </div>
+              <div class="product-form-fields">
+                <label>Nombre<input name="name" placeholder="Ej. Pañales Premium M" required></label>
+                <label>Descripción<input name="detail" placeholder="Ej. Pack x 48 · Talle M" required></label>
+                <div class="product-category-field">
+                  <label>Categoría<select name="category" id="productCategorySelect" required></select></label>
+                  <button class="category-inline-button" id="openCategoryCreator" type="button"><span>＋</span> Nueva categoría</button>
+                </div>
+                <div class="form-grid-4">
+                  <label>Precio minorista<input type="number" name="price" min="0" required></label>
+                  <label>Precio mayorista<input type="number" name="wholesalePrice" min="0" required></label>
+                  <label>Mínimo mayorista<input type="number" name="wholesaleMin" min="1" value="1" required></label>
+                  <label>Stock<input type="number" name="stock" min="0" value="0" required></label>
+                </div>
+                <label>Etiqueta opcional<input name="badge" placeholder="Ej. Más vendido"></label>
+                <button class="primary-button admin-save-button" type="submit">Guardar producto</button>
+                <p class="form-message" id="productCreateMessage"></p>
+              </div>
+            </form>
+          </div>
+          <div class="admin-section-label"><strong>Productos cargados</strong><span>Buscá, filtrá y editá sin tocar el código.</span></div>
+          <div class="admin-list-tools">
+            <label class="admin-search"><span>Buscar</span><input id="adminProductSearch" type="search" placeholder="Nombre, categoría o descripción"></label>
+            <label class="admin-filter"><span>Stock</span><select id="adminStockFilter"><option value="all">Todos</option><option value="low">Stock bajo</option><option value="out">Sin stock</option></select></label>
+          </div>
+          <div id="adminProductList" class="admin-list product-admin-list"></div>
+          <button class="secondary-button load-more" id="loadMoreAdminProducts" type="button" hidden>Ver más productos</button>
+        </div>
+
+        <div id="adminCategories" class="admin-pane" hidden>
+          <div class="admin-card category-create-card">
+            <div class="admin-card-heading"><div><small>ORGANIZAR CATÁLOGO</small><h3>Nueva categoría</h3><p>Creá rubros como Higiene, Mamaderas, Leches, Perfumería o los que necesites.</p></div></div>
+            <form id="createCategoryForm" class="category-create-form">
+              <label>Nombre de la categoría<input id="newCategoryName" name="name" placeholder="Ej. Mamaderas" maxlength="40" required></label>
+              <button class="primary-button admin-save-button" type="submit">Agregar categoría</button>
+              <p class="form-message" id="categoryCreateMessage"></p>
+            </form>
+          </div>
+          <div class="admin-section-label"><strong>Categorías del catálogo</strong><span>Podés renombrarlas. Para borrar una, primero dejala sin productos.</span></div>
+          <div id="categoryList" class="admin-list category-list"></div>
+        </div>
+
+        <div id="adminWholesalers" class="admin-pane" hidden>
+          <div class="admin-card">
+            <div class="admin-card-heading"><div><small>NUEVA CUENTA</small><h3>Crear mayorista</h3><p>Solo el dueño puede generar estas cuentas.</p></div></div>
+            <form id="createWholesaleForm" class="wholesale-create">
+              <label>Nombre / comercio<input name="name" placeholder="Distribuidora Centro" required></label>
+              <label>DNI<input name="dni" placeholder="30111222" required></label>
+              <label>Correo<input name="email" type="email" placeholder="correo@ejemplo.com" required></label>
+              <label>Teléfono<input name="phone" placeholder="3624..."></label>
+              <label>Contraseña<input name="password" placeholder="Mínimo 8 caracteres" minlength="8" required></label>
+              <button class="primary-button admin-save-button" type="submit">Crear cuenta mayorista</button>
+            </form>
+          </div>
+          <div class="admin-section-label"><strong>Cuentas mayoristas</strong><span>Activá, desactivá o actualizá su correo.</span></div>
+          <div id="wholesaleList" class="admin-list"></div>
+          <button class="secondary-button load-more" id="loadMoreWholesalers" type="button" hidden>Ver más mayoristas</button>
+        </div>
+
+        <div id="adminOrders" class="admin-pane" hidden>
+          <div class="admin-list-tools order-tools">
+            <label class="admin-search"><span>Buscar pedido</span><input id="orderSearch" type="search" maxlength="100" placeholder="Nombre o código de pedido" autocomplete="off"></label>
+            <label class="admin-filter"><span>Estado</span><select id="orderStatusFilter"><option value="all">Todos</option><option value="Pendiente">Pendientes</option><option value="Contactado">Contactados</option><option value="Confirmado">Confirmados</option><option value="Pagado">Pagados</option><option value="Cancelado">Cancelados</option></select></label>
+            <button class="tertiary-button" id="clearClosedOrders" type="button">Limpiar confirmados/cancelados</button>
+          </div>
+          <div id="orderList" class="admin-list"></div>
+          <button class="secondary-button load-more" id="loadMoreOrders" type="button" hidden>Ver más solicitudes</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="confirm-backdrop" id="confirmBackdrop" hidden>
+    <section class="confirm-dialog" id="confirmDialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+      <div class="confirm-icon" id="confirmIcon" aria-hidden="true">!</div>
+      <div class="confirm-copy">
+        <p class="eyebrow" id="confirmEyebrow">CONFIRMAR ACCIÓN</p>
+        <h2 id="confirmTitle">¿Estás seguro?</h2>
+        <p id="confirmText">Esta acción necesita tu confirmación.</p>
+      </div>
+      <div class="confirm-actions">
+        <button class="secondary-button" id="confirmCancel" type="button">Cancelar</button>
+        <button class="confirm-primary" id="confirmAccept" type="button">Confirmar</button>
+      </div>
+    </section>
+  </div>
+
+</body>
+</html>

@@ -74,7 +74,7 @@ test('migration failures roll back and release the database connection', async (
 test('production checks reject incomplete services and never include secret values in errors', () => {
   const secret = 's'.repeat(32);
   const env = {
-    NODE_ENV: 'production', DATABASE_URL: 'postgresql://user:secret@db/store', SESSION_SECRET: secret,
+    NODE_ENV: 'production', IMAGE_STORAGE: 'cloudinary', DATABASE_URL: 'postgresql://user:secret@db/store', SESSION_SECRET: secret,
     RECOVERY_PEPPER: 'p'.repeat(32), STORE_WHATSAPP: '5493624662654', CLOUDINARY_CLOUD_NAME: 'test',
     CLOUDINARY_API_KEY: 'test', CLOUDINARY_API_SECRET: 'test', SMTP_HOST: 'smtp.example.test',
     SMTP_USER: 'test', SMTP_PASS: 'test', SMTP_FROM: 'Tienda <store@example.test>'

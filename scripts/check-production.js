@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { normalizeWhatsapp } = require('../lib/store-contact');
+const { storageConfiguration, checkStorageAccess } = require('../lib/image-storage');
 
 function configurationErrors(env) {
   const errors = [];
@@ -14,7 +15,11 @@ function configurationErrors(env) {
   }
   if (env.RECOVERY_PEPPER && env.RECOVERY_PEPPER === env.SESSION_SECRET) errors.push('Usá secretos diferentes para sesiones y recuperación.');
   if (!/^\d{10,15}$/.test(normalizeWhatsapp(env.STORE_WHATSAPP))) errors.push('STORE_WHATSAPP debe incluir país y área.');
-  for (const key of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM']) {
+  let storage;
+  try { storage = storageConfiguration(env); } catch (error) { errors.push(error.message); }
+  const required = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'];
+  if (storage?.provider === 'cloudinary') required.push('CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET');
+  for (const key of required) {
     if (!String(env[key] || '').trim()) errors.push(`Falta ${key}.`);
   }
   if (env.SMTP_FROM && (!env.SMTP_FROM.includes('@') || /localhost/i.test(env.SMTP_FROM))) errors.push('SMTP_FROM debe usar un remitente real autorizado por tu proveedor.');
@@ -31,7 +36,12 @@ if (require.main === module) {
     console.error('Configuración pendiente de producción:\n- ' + errors.join('\n- '));
     process.exitCode = 1;
   } else {
-    console.log('Configuración de producción completa. Las credenciales se verifican al conectar los servicios.');
+    checkStorageAccess(process.env)
+      .then(() => console.log('Configuración de producción completa. Las credenciales se verifican al conectar los servicios.'))
+      .catch(error => {
+        console.error('No se puede escribir en UPLOAD_DIR. Revisá la carpeta, los permisos y el espacio disponible.', error.code || '');
+        process.exitCode = 1;
+      });
   }
 }
 

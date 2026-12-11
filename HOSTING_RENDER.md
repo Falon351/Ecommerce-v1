@@ -1,5 +1,7 @@
 # Publicar Pañales Ayacucho en Render
 
+> Alternativa histórica. El 11/12/2026 se eligió DonWeb, una base vacía y fotos locales. Seguir [HOSTING_DONWEB.md](HOSTING_DONWEB.md) para el despliegue actual. No trasladar datos de Supabase.
+
 Preparación revisada el 10/12/2026. Las 35 pruebas automatizadas y las pruebas de interfaz pasan con datos simulados. El código está en GitHub; no hay despliegue en Render confirmado. Falta ingresar al hosting, conectar el repositorio y configurar/verificar los servicios y el traslado de datos. Ver [revisión de código](REVISION_CODIGO_2026-12-10.md).
 
 ## Configuración elegida

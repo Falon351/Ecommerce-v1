@@ -4,6 +4,7 @@ node_modules
 !.env.example
 .git
 artifacts
+uploads
 dist
 tests
 *.log

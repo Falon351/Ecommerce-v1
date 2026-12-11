@@ -22,6 +22,11 @@ services:
       DATABASE_URL: postgresql://panales:panales_dev@db:5432/panales
       DATABASE_SSL: "false"
       NODE_ENV: development
+      IMAGE_STORAGE: local
+      UPLOAD_DIR: /var/lib/panales/products
+    volumes:
+      - panales_images:/var/lib/panales/products
 
 volumes:
   panales_pg:
+  panales_images:

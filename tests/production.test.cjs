@@ -25,7 +25,7 @@ test('production serves compressed versioned assets without session/database wor
   const mocks = {
     dotenv:{config(){}}, express:Object.assign(() => app, express), './lib/db':{pool},
     'express-session':() => (req,_res,next) => { sessions++; req.session={}; next(); },
-    'connect-pg-simple':() => class {}, './lib/email':{}, './lib/cloudinary':{}
+    'connect-pg-simple':() => class {}, './lib/email':{}, './lib/image-storage':{createImageStorage:()=>({install(){}})}
   };
   vm.runInNewContext(fs.readFileSync(path.join(root, 'server.js'), 'utf8'), {
     require:name => mocks[name] || serverRequire(name), __dirname:root, console,

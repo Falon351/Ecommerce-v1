@@ -35,6 +35,8 @@ services:
         value: "5493624662654"
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
+      - key: IMAGE_STORAGE
+        value: cloudinary
       - key: CLOUDINARY_API_KEY
         sync: false
       - key: CLOUDINARY_API_SECRET

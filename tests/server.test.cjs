@@ -18,7 +18,7 @@ function setup(query, cloud = {}, env = {}) {
   const express = Object.assign(() => app, {json:noop,urlencoded:noop,static:noop});
   const multer = Object.assign(() => ({single:noop}), {memoryStorage:()=>({}),MulterError:class extends Error{}});
   const pool = {query,connect:async()=>({query,release(){}})};
-  const mocks = {dotenv:{config(){}},express,helmet:noop,'express-rate-limit':noop,'express-session':noop,'connect-pg-simple':()=>class{},bcryptjs:{hash:async()=> 'hash'},multer,'./lib/db':{pool},'./lib/cloudinary':{deliveryUrl:url=>url,...cloud},'./lib/email':{}};
+  const mocks = {dotenv:{config(){}},express,helmet:noop,'express-rate-limit':noop,'express-session':noop,'connect-pg-simple':()=>class{},bcryptjs:{hash:async()=> 'hash'},multer,'./lib/db':{pool},'./lib/image-storage':{createImageStorage:()=>({install(){},deliveryUrl:url=>url,...cloud})},'./lib/email':{}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'), {
     require:name => mocks[name] || serverRequire(name), __dirname:path.join(__dirname,'..'), console,
     process:{env:{DATABASE_URL:'test',SESSION_SECRET:'test-secret-with-at-least-24-chars',...env},on(){}}

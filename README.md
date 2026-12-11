@@ -10,7 +10,7 @@ Esta carpeta reemplaza la maqueta basada en `localStorage` por una aplicación c
 - Las sesiones se guardan del lado del servidor con cookie `httpOnly`.
 - El rol de dueño/mayorista se valida en el backend, no solo ocultando botones.
 - El servidor vuelve a validar stock, precios y mínimos mayoristas antes de crear una solicitud.
-- Cloudinary almacena las imágenes cargadas desde el panel.
+- Las fotos se guardan en el servidor, en una carpeta persistente fuera del código. Cloudinary queda como alternativa opcional.
 - SMTP envía códigos reales de recuperación de contraseña.
 - El carrito sigue en `localStorage` porque es información temporal y no sensible.
 - La compra sigue terminando por WhatsApp: la web registra la solicitud, calcula el total en el servidor y abre el chat del negocio.
@@ -45,7 +45,7 @@ Ecommerce-v1-produccion/
 
 - Node.js 24.x (la misma versión principal en local, Render y Docker).
 - Una base PostgreSQL.
-- Cloudinary para subir imágenes desde el panel.
+- Almacenamiento persistente y escribible para fotos (o Cloudinary opcional).
 - Un proveedor SMTP para recuperación de contraseña.
 
 ## Ejecutar localmente
@@ -134,7 +134,18 @@ En **Panel del dueño → Solicitudes**, el botón **Marcar como pagado** regist
 
 Al actualizar una instalación existente, `npm run db:migrate` aplica también las migraciones de `db/migrations/`, incluida la ampliación de estados para aceptar `Pagado`, sin cambiar los pedidos existentes.
 
-### Cloudinary
+### Fotos de productos
+
+La configuración elegida usa el disco del VPS, sin cuenta ni pago de Cloudinary. Ver [instalación y copias en DonWeb](HOSTING_DONWEB.md).
+
+```env
+IMAGE_STORAGE=local
+UPLOAD_DIR=/var/lib/panales/products
+```
+
+En desarrollo se puede dejar `UPLOAD_DIR` vacío; se usa `uploads/products`, excluido de Git. En producción la ruta debe estar fuera del proyecto y persistir entre despliegues. El respaldo de PostgreSQL debe acompañarse de una copia de esta carpeta.
+
+Para usar Cloudinary como alternativa, elegir `IMAGE_STORAGE=cloudinary` y completar:
 
 ```env
 CLOUDINARY_CLOUD_NAME=
@@ -162,9 +173,13 @@ SMTP_FROM=Pañales Ayacucho <no-reply@tudominio.com>
 
 Podés usar cualquier proveedor que entregue credenciales SMTP.
 
-## Despliegue recomendado: Render
+## Despliegue elegido: DonWeb
 
-El proyecto incluye `render.yaml`, que puede crear:
+Se utiliza Ubuntu con PostgreSQL y fotos locales. Seguir [HOSTING_DONWEB.md](HOSTING_DONWEB.md). Se inicia una tienda vacía sin migrar Supabase.
+
+## Alternativa: Render
+
+El Blueprint selecciona `IMAGE_STORAGE=cloudinary` porque el disco estándar del servicio web es efímero. El proyecto incluye `render.yaml`, que puede crear:
 
 - el Web Service Node;
 - la base PostgreSQL;
@@ -198,7 +213,7 @@ Cuando tengas por ejemplo `panalesayacucho.com.ar`:
 ## Antes de abrir al público
 
 - Cambiar la contraseña del dueño por una contraseña única y fuerte.
-- Configurar Cloudinary.
+- Configurar la carpeta persistente de imágenes y sus copias (o Cloudinary si se eligió ese proveedor).
 - Configurar SMTP y probar recuperación de contraseña.
 - Configurar el WhatsApp real.
 - Probar la tienda desde celular y computadora.

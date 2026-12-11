@@ -24,7 +24,7 @@ test('local HTTPS tunnel supports login and sessions without allowing foreign or
     // Use a real session middleware and an in-memory test store, never PostgreSQL.
     'connect-pg-simple':() => session.MemoryStore,
     bcryptjs:{compare:async password => password === 'test-password'},
-    './lib/email':{}, './lib/cloudinary':{}
+    './lib/email':{}, './lib/image-storage':{createImageStorage:()=>({install(){}})}
   };
   vm.runInNewContext(fs.readFileSync(path.join(root,'server.js'),'utf8'), {
     require:name => mocks[name] || serverRequire(name), __dirname:root, console,

@@ -16,6 +16,9 @@ COPY --from=build /app/scripts/migrate.js /app/scripts/init-production.js /app/s
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/public ./public
 ENV NODE_ENV=production
+ENV UPLOAD_DIR=/var/lib/panales/products
+RUN mkdir -p /var/lib/panales/products && chown -R node:node /var/lib/panales
+VOLUME /var/lib/panales/products
 EXPOSE 3000
 USER node
 CMD ["sh", "-c", "npm run deploy:prepare && exec node server.js"]

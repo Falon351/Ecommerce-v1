@@ -13,7 +13,7 @@ const multer = require('multer');
 const { pool } = require('./lib/db');
 const { createStoreContact, normalizeWhatsapp } = require('./lib/store-contact');
 const storeContact = createStoreContact(pool, process.env.STORE_WHATSAPP);
-const cloud = require('./lib/cloudinary');
+const images = require('./lib/image-storage').createImageStorage(process.env);
 const { normalizeProductImage, productImageError } = require('./lib/product-image');
 const { sendRecoveryCode } = require('./lib/email');
 
@@ -51,6 +51,7 @@ app.use(helmet({
   }
 }));
 app.use(compression({ threshold: 1024 }));
+images.install(app);
 // Static assets and the home page never need a database/session round trip.
 assets.install(app);
 app.use(express.json({ limit: '1mb' }));
@@ -119,7 +120,7 @@ function recordId(value) {
 }
 async function discardUploadedImage(publicId) {
   if (!publicId) return;
-  try { await cloud.destroy(publicId); }
+  try { await images.destroy(publicId); }
   catch { console.warn('No se pudo limpiar una imagen que no llegó a guardarse.'); }
 }
 function cleanText(value, max = 200) { return String(value || '').trim().slice(0, max); }
@@ -128,7 +129,7 @@ function publicUser(row) {
   return { id: String(row.id), role: row.role, name: row.name, email: row.email || '', dni: row.dni || '', phone: row.phone || '' };
 }
 function productImage(row) {
-  return assets.url(cloud.deliveryUrl(row.image_url, row.image_public_id) || '/img/logo-ayacucho.png');
+  return assets.url(images.deliveryUrl(row.image_url, row.image_public_id) || '/img/logo-ayacucho.png');
 }
 function requireAuth(req, res, next) {
   if (!req.session.user) return res.status(401).json({ error: 'Necesitás iniciar sesión.' });
@@ -482,7 +483,7 @@ app.post('/api/admin/products', requireAdmin, upload.single('image'), async (req
     let imageUrl = '/img/logo-ayacucho.png';
     let imagePublicId = '';
     if (req.file) {
-      const uploaded = await cloud.uploadBuffer(await normalizeProductImage(req.file.buffer));
+      const uploaded = await images.uploadBuffer(await normalizeProductImage(req.file.buffer));
       imageUrl = uploaded.secure_url;
       imagePublicId = uploaded.public_id;
       uploadedPublicId = uploaded.public_id;
@@ -523,14 +524,14 @@ app.patch('/api/admin/products/:id', requireAdmin, upload.single('image'), async
     const category = await pool.query('SELECT id FROM categories WHERE id=$1 AND active=TRUE', [data.categoryId]);
     if (!category.rowCount) return res.status(400).json({ error: 'La categoría seleccionada no existe.' });
     if (req.file) {
-      const uploaded = await cloud.uploadBuffer(await normalizeProductImage(req.file.buffer));
+      const uploaded = await images.uploadBuffer(await normalizeProductImage(req.file.buffer));
       data.imageUrl = uploaded.secure_url;
       data.imagePublicId = uploaded.public_id;
       uploadedPublicId = uploaded.public_id;
     }
     await pool.query(`UPDATE products SET name=$1,detail=$2,category_id=$3,price=$4,wholesale_price=$5,wholesale_min=$6,stock=$7,badge=$8,image_url=$9,image_public_id=$10,updated_at=NOW() WHERE id=$11`, [data.name,data.detail,data.categoryId,data.price,data.wholesalePrice,data.wholesaleMin,data.stock,data.badge,data.imageUrl,data.imagePublicId,id]);
     saved = true;
-    if (req.file) await cloud.destroy(current.image_public_id);
+    if (req.file) await images.destroy(current.image_public_id);
     res.json({ ok: true });
   } catch (error) {
     if (!saved) await discardUploadedImage(uploadedPublicId);
@@ -543,7 +544,7 @@ app.delete('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
     const id = recordId(req.params.id);
     const result = await pool.query('UPDATE products SET active=FALSE,updated_at=NOW() WHERE id=$1 AND active=TRUE RETURNING image_public_id', [id]);
     if (!result.rowCount) return res.status(404).json({ error: 'Producto no encontrado.' });
-    await cloud.destroy(result.rows[0].image_public_id);
+    await images.destroy(result.rows[0].image_public_id);
     res.json({ ok: true });
   } catch (error) { next(error); }
 });

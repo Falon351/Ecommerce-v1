@@ -5,6 +5,7 @@ node_modules
 .git
 artifacts
 uploads
+*.oauth.json
 dist
 tests
 *.log

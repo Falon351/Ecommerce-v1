@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const serverRequire = require('node:module').createRequire(path.join(__dirname, '../server.js'));
 
-function setup(query, cloud = {}, env = {}) {
+function setup(query, cloud = {}, env = {}, mail = {}) {
   const routes = new Map();
   const guards = new Map();
   const middleware = [];
@@ -18,7 +18,7 @@ function setup(query, cloud = {}, env = {}) {
   const express = Object.assign(() => app, {json:noop,urlencoded:noop,static:noop});
   const multer = Object.assign(() => ({single:noop}), {memoryStorage:()=>({}),MulterError:class extends Error{}});
   const pool = {query,connect:async()=>({query,release(){}})};
-  const mocks = {dotenv:{config(){}},express,helmet:noop,'express-rate-limit':noop,'express-session':noop,'connect-pg-simple':()=>class{},bcryptjs:{hash:async()=> 'hash'},multer,'./lib/db':{pool},'./lib/image-storage':{createImageStorage:()=>({install(){},deliveryUrl:url=>url,...cloud})},'./lib/email':{}};
+  const mocks = {dotenv:{config(){}},express,helmet:noop,'express-rate-limit':noop,'express-session':noop,'connect-pg-simple':()=>class{},bcryptjs:{hash:async()=> 'hash'},multer,'./lib/db':{pool},'./lib/image-storage':{createImageStorage:()=>({install(){},deliveryUrl:url=>url,...cloud})},'./lib/email':mail};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'), {
     require:name => mocks[name] || serverRequire(name), __dirname:path.join(__dirname,'..'), console,
     process:{env:{DATABASE_URL:'test',SESSION_SECRET:'test-secret-with-at-least-24-chars',...env},on(){}}
@@ -281,6 +281,35 @@ test('recovery code reuse is rejected atomically without changing password', asy
   assert.equal(res.statusCode,400);
   assert.ok(queries.includes('ROLLBACK'));
   assert.ok(!queries.some(sql => sql.startsWith('UPDATE users')));
+});
+
+test('recovery request sends only to the registered customer and stores a hashed expiring code', async () => {
+  const crypto = require('node:crypto');
+  const sent=[],stored=[];
+  const customers=[{id:'7',name:'Ana',email:'ana@example.test'},{id:'8',name:'Luis',email:'luis@example.test'}];
+  const {routes}=setup(async(sql,params)=>{
+    if(sql.startsWith('SELECT')) {
+      const rows=customers.filter(user=>user.email===params[0]);
+      return {rows,rowCount:rows.length};
+    }
+    if(sql.startsWith('INSERT')) stored.push({sql,params});
+    return {rows:[],rowCount:0};
+  },{}, {RECOVERY_PEPPER:'private-test-pepper'}, {async sendRecoveryCode(message){sent.push(message);}});
+  const responses=[];
+  for(const email of ['ANA@example.test','luis@example.test','missing@example.test']) {
+    const res=response();
+    await routes.get('post /api/auth/recovery/request')({body:{email}},res,fail);
+    responses.push(res.body.message);
+  }
+  assert.equal(new Set(responses).size,1,'Responses must not disclose whether an email is registered');
+  assert.equal(sent.length,2);
+  for(let i=0;i<2;i++) {
+    assert.equal(sent[i].to,customers[i].email);
+    assert.match(sent[i].code,/^\d{6}$/);
+    assert.equal(stored[i].params[0],customers[i].id);
+    assert.equal(stored[i].params[1],crypto.createHash('sha256').update(`${sent[i].code}:private-test-pepper`).digest('hex'));
+    assert.match(stored[i].sql,/15 minutes/);
+  }
 });
 
 test('invalid record identifiers cannot edit or delete the first record', async () => {

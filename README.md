@@ -162,6 +162,8 @@ Este ajuste se realiza una sola vez al cargar la foto, sin procesamiento adicion
 
 ### Recuperación de contraseña
 
+Para el Hotmail del negocio se implementó OAuth2: [conectar Microsoft y verificar recuperación](CORREO_MICROSOFT.md). Los códigos se envían al correo registrado de cada cliente; no al dueño. La conexión de la cuenta real aún requiere registro de aplicación y consentimiento en Microsoft. El ejemplo siguiente corresponde a proveedores SMTP con contraseña (`SMTP_AUTH=password`).
+
 ```env
 SMTP_HOST=
 SMTP_PORT=587

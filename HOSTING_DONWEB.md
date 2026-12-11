@@ -30,7 +30,7 @@ Las fotos no se incluyen en Git ni en el build. Una actualización del código n
 - Completar el registro del dominio `pañalesayacucho.com.ar` (`xn--paalesayacucho-rnb.com.ar`) y apuntar DNS al VPS.
 - Configurar Nginx y HTTPS; las cookies de producción requieren HTTPS.
 - Instalar un servicio systemd ejecutado como `panales`, con reinicio automático. Exponer solo SSH y HTTP/HTTPS; PostgreSQL y el puerto de Node deben quedar internos.
-- Configurar SMTP para la recuperación de contraseña. No se instala un servidor de correo en este VPS.
+- Conectar el Hotmail del negocio mediante OAuth2 para la recuperación de contraseña. Ver [CORREO_MICROSOFT.md](CORREO_MICROSOFT.md). No se instala un servidor de correo en este VPS.
 - Ejecutar como `panales`: `npm run deploy:prepare`. Valida también la escritura del almacenamiento. No exige claves Cloudinary cuando `IMAGE_STORAGE=local`.
 - Probar en el VPS login, alta/reemplazo de foto, catálogo desde celular y pedido a WhatsApp. Medir memoria mientras se suben fotos; 1 GB requiere controlar los picos de uso.
 
@@ -52,6 +52,9 @@ systemctl stop panales
 runuser -u postgres -- pg_dump -Fc panales > "$backup_dir/database.dump"
 tar -C /var/lib/panales -czf "$backup_dir/products.tar.gz" products
 cp /opt/panales/tienda/.env "$backup_dir/config.env"
+if [ -d /var/lib/panales/private ]; then
+  tar -C /var/lib/panales -czf "$backup_dir/private.tar.gz" private
+fi
 chmod 600 "$backup_dir"/*
 BACKUP
 ```

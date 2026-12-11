@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { normalizeWhatsapp } = require('../lib/store-contact');
 const { storageConfiguration, checkStorageAccess } = require('../lib/image-storage');
+const { microsoftConfiguration, readAuthorization } = require('../lib/microsoft-mail');
 
 function configurationErrors(env) {
   const errors = [];
@@ -17,7 +18,12 @@ function configurationErrors(env) {
   if (!/^\d{10,15}$/.test(normalizeWhatsapp(env.STORE_WHATSAPP))) errors.push('STORE_WHATSAPP debe incluir país y área.');
   let storage;
   try { storage = storageConfiguration(env); } catch (error) { errors.push(error.message); }
-  const required = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'];
+  const smtpAuth = env.SMTP_AUTH || 'password';
+  if (!['password', 'microsoft'].includes(smtpAuth)) errors.push('SMTP_AUTH debe ser password o microsoft.');
+  if (smtpAuth === 'microsoft') {
+    try { microsoftConfiguration(env); } catch (error) { errors.push(error.message); }
+  }
+  const required = smtpAuth === 'microsoft' ? [] : ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'];
   if (storage?.provider === 'cloudinary') required.push('CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET');
   for (const key of required) {
     if (!String(env[key] || '').trim()) errors.push(`Falta ${key}.`);
@@ -37,9 +43,10 @@ if (require.main === module) {
     process.exitCode = 1;
   } else {
     checkStorageAccess(process.env)
+      .then(() => process.env.SMTP_AUTH === 'microsoft' ? readAuthorization(microsoftConfiguration(process.env)) : undefined)
       .then(() => console.log('Configuración de producción completa. Las credenciales se verifican al conectar los servicios.'))
       .catch(error => {
-        console.error('No se puede escribir en UPLOAD_DIR. Revisá la carpeta, los permisos y el espacio disponible.', error.code || '');
+        console.error('No se pudo validar el almacenamiento o la autorización del correo. Revisá las rutas, permisos, espacio y conexión de la cuenta Microsoft.', error.code || '');
         process.exitCode = 1;
       });
   }

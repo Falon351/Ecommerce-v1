@@ -1,4 +1,3 @@
-require('dotenv').config();
 const fs = require('node:fs');
 const path = require('node:path');
 const { normalizeWhatsapp } = require('../lib/store-contact');
@@ -25,6 +24,7 @@ function configurationErrors(env) {
 }
 
 if (require.main === module) {
+  require('dotenv').config();
   const errors = configurationErrors(process.env);
   if (!fs.existsSync(path.join(__dirname, '..', 'dist', 'manifest.json'))) errors.push('Falta compilar la web con npm run build.');
   if (errors.length) {

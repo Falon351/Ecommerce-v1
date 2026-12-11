@@ -105,6 +105,8 @@ DATABASE_SSL=true
 
 Para Render Postgres usando la conexión interna, `DATABASE_SSL=false` funciona con la configuración incluida en `render.yaml`.
 
+Con `DATABASE_SSL=true` se verifica el certificado del servidor. Si el proveedor usa una autoridad privada, configurá su certificado PEM en `DATABASE_SSL_CA` (admite saltos de línea reales o `\n`). Esta configuración tiene prioridad sobre los parámetros SSL dentro de `DATABASE_URL`, para impedir que el driver desactive la verificación del certificado.
+
 ### Dueño inicial
 
 ```env
@@ -114,7 +116,7 @@ ADMIN_DNI=
 ADMIN_PASSWORD=una-clave-fuerte
 ```
 
-`ADMIN_PASSWORD` se usa al ejecutar `npm run db:init` únicamente si todavía no existe un dueño. No modifica contraseñas, permisos ni cuentas existentes, y no se envía al navegador. El DNI del dueño es opcional. `db:seed` carga datos de demostración solo en desarrollo y está bloqueado en producción.
+`ADMIN_PASSWORD` se usa al ejecutar `npm run db:init` únicamente si todavía no existe un dueño. No modifica contraseñas, permisos ni cuentas existentes, y no se envía al navegador. El DNI del dueño es opcional. `db:seed` carga datos de demostración solo en desarrollo y está bloqueado en producción; reutiliza la misma inicialización segura y conserva productos ya cargados.
 
 ### WhatsApp
 
@@ -232,6 +234,8 @@ La web no procesa tarjetas ni transferencias. El cliente arma el carrito y conti
 - Hero compacto: 400 px de altura mínima en escritorio, tipografía más pequeña y foto debajo del texto en celular.
 
 ## Verificación de correcciones
+
+La [revisión del 10/12/2026](REVISION_CODIGO_2026-12-10.md) documenta las correcciones de concurrencia, validaciones, sesiones y conexiones, con sus pruebas y límites.
 
 - `npm test`: genera el build y verifica pedidos, precios, sesiones, recuperación, imágenes de Cloudinary, generación de correo y entrega HTTP de producción con base simulada.
 - `node scripts/check-ui.cjs`: requiere Playwright disponible (`npm install --no-save playwright` y `npx playwright install chromium`, o `BROWSER_EXECUTABLE` apuntando a Chrome). Prueba siete formularios con respuestas simuladas, cinco anchos de pantalla y carritos dañados; guarda capturas en `artifacts/`.

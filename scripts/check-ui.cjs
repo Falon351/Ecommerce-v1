@@ -23,6 +23,7 @@ const compression = require('compression');
     const requests = [];
     const checkoutRequests = [];
     let checkoutFails = false;
+    let checkoutGate = null;
     const orderQueries = [];
     await page.addInitScript(() => Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedOrder=text;}}}));
     page.on('pageerror', error => errors.push(error.message));
@@ -54,6 +55,7 @@ const compression = require('compression');
       else if (url.pathname === '/api/admin/products') data = fixtureProducts;
       else if (url.pathname === '/api/orders/whatsapp') {
         checkoutRequests.push(route.request().postDataJSON());
+        if (checkoutGate) await checkoutGate;
         await new Promise(resolve => setTimeout(resolve, 250));
         if (checkoutFails) return route.fulfill({status:400,json:{error:'El stock cambió. Revisá tu carrito.'}});
         data={order:{id:'test',code:'PA-TEST'},whatsappUrl:base+'/#checkout-complete'};
@@ -105,9 +107,17 @@ const compression = require('compression');
       await page.screenshot({path:path.join(output,`checkout-name-${width}.png`)});
     }
     const shopUrl = page.url();
+    let finishCheckout;
+    checkoutGate = new Promise(resolve => { finishCheckout = resolve; });
     const popupPromise = page.waitForEvent('popup');
     await page.click('#startCheckout');
     const orderPopup = await popupPromise;
+    await page.locator('#cartItems [data-qty="1"]').click();
+    assert.equal(await page.locator('#startCheckout').isDisabled(), true, 'Changing quantities must not allow a second in-flight order');
+    await page.locator('#startCheckout').evaluate(button => button.dispatchEvent(new MouseEvent('click')));
+    assert.equal(checkoutRequests.length, 1, 'The in-flight guard also prevents repeated checkout events');
+    finishCheckout();
+    checkoutGate = null;
     await orderPopup.waitForURL(/#checkout-complete$/);
     assert.equal(page.url(), shopUrl, 'Checkout keeps the store open');
     assert.equal(await orderPopup.evaluate(() => window.opener), null);
@@ -115,6 +125,7 @@ const compression = require('compression');
     await orderPopup.close();
     assert.equal(checkoutRequests[0].customerName,'Ana Pérez');
     assert.equal(checkoutRequests[0].items[0].id,'500');
+    assert.equal(checkoutRequests[0].items[0].qty,1,'The submitted order preserves the quantity at click time');
 
     // Blocked popups retain an explicit link without creating a second order.
     await page.evaluate(() => { window.realOpen = window.open; window.open = () => null; });
@@ -130,6 +141,23 @@ const compression = require('compression');
     await fallbackPopup.waitForURL(/#checkout-complete$/);
     assert.equal(checkoutRequests.length, ordersBeforeLink);
     await fallbackPopup.close();
+
+    for (const restrictedOperation of ['open', 'navigate']) {
+      await page.evaluate(operation => {
+        window.realOpen = window.open;
+        window.open = () => {
+          if (operation === 'open') throw new Error('Window opening restricted');
+          return { opener:null, closed:false, location:{ replace(){ throw new Error('Navigation restricted'); } } };
+        };
+      }, restrictedOperation);
+      const before = checkoutRequests.length;
+      await page.click('#startCheckout');
+      await page.waitForFunction(() => !!document.querySelector('#checkoutNote a'));
+      assert.equal(checkoutRequests.length, before + 1);
+      assert.match(await page.locator('#checkoutNote').textContent(), /Solicitud PA-TEST creada/);
+      assert.equal(page.url(), shopUrl);
+      await page.evaluate(() => { window.open = window.realOpen; delete window.realOpen; });
+    }
 
     // A rejected order closes the reserved tab and leaves the cart usable.
     checkoutFails = true;
@@ -296,6 +324,45 @@ const compression = require('compression');
     assert.equal(await outagePage.locator('#floatingWhatsapp').getAttribute('href'),'https://wa.me/5491100000000');
     assert.equal(contactFallbackRequests,1,'Contact remains available when the catalog fails');
     await outagePage.close();
+    // A slow initial anonymous request must not undo a later login or its catalog.
+    for (const staleStatus of [200, 503]) {
+      const racePage = await browser.newPage();
+      const raceErrors = [];
+      racePage.on('pageerror', error => raceErrors.push(error.message));
+      let finishInitial, initialStarted;
+      const initialGate = new Promise(resolve => { finishInitial = resolve; });
+      const started = new Promise(resolve => { initialStarted = resolve; });
+      let storeRequests = 0;
+      const signedInUser = { id:'10', name:'Dueño de prueba', role:'superadmin' };
+      await racePage.route('**/api/**', async route => {
+        const pathname = new URL(route.request().url()).pathname;
+        if (pathname === '/api/store') {
+          if (++storeRequests === 1) {
+            initialStarted();
+            await initialGate;
+            return route.fulfill({ status:staleStatus, json: staleStatus === 200
+              ? { store, session:null, categories:['Todos'], products:[] }
+              : { error:'Old request failed' } });
+          }
+          return route.fulfill({ json:{ store, session:signedInUser, categories:['Todos'], products:fixtureProducts } });
+        }
+        if (pathname === '/api/auth/login') return route.fulfill({ json:{ user:signedInUser } });
+        throw new Error(`Unexpected race request: ${pathname}`);
+      });
+      await racePage.goto(base);
+      await started;
+      await racePage.click('#accountButton');
+      await racePage.locator('#loginForm [name=email]').fill('owner@example.test');
+      await racePage.locator('#loginForm [name=password]').fill('password123');
+      await racePage.locator('#loginForm button[type=submit]').click();
+      await racePage.waitForFunction(() => document.getElementById('accountLabel').textContent === 'Dueño');
+      finishInitial();
+      await racePage.waitForLoadState('networkidle');
+      assert.equal(await racePage.locator('#accountLabel').textContent(), 'Dueño');
+      assert.equal(await racePage.locator('.product-card').count(), 24);
+      assert.deepEqual(raceErrors, []);
+      await racePage.close();
+    }
     console.log('PASS: 7 asynchronous forms, owner-only menu across roles and logout, 5 responsive widths, 500 products, catalog/admin pagination and search, lazy admin requests, invalid cart data, no browser errors.');
   } finally {
     await browser?.close();

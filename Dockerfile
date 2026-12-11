@@ -18,4 +18,4 @@ COPY --from=build /app/public ./public
 ENV NODE_ENV=production
 EXPOSE 3000
 USER node
-CMD ["sh", "-c", "npm run deploy:prepare && npm start"]
+CMD ["sh", "-c", "npm run deploy:prepare && exec node server.js"]

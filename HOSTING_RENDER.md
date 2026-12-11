@@ -1,6 +1,6 @@
 # Publicar Pañales Ayacucho en Render
 
-Preparación actualizada el 11/11/2026. Las 24 pruebas automatizadas pasan con base simulada. La tienda todavía no está publicada: falta ingresar a Render, conectar el repositorio, configurar los servicios y recuperar/trasladar los datos existentes.
+Preparación revisada el 10/12/2026. Las 35 pruebas automatizadas y las pruebas de interfaz pasan con datos simulados. El código está en GitHub; no hay despliegue en Render confirmado. Falta ingresar al hosting, conectar el repositorio y configurar/verificar los servicios y el traslado de datos. Ver [revisión de código](REVISION_CODIGO_2026-12-10.md).
 
 ## Configuración elegida
 
@@ -15,7 +15,7 @@ Verificar el importe que muestra Render antes de contratar. Referencias: [precio
 
 ## 1. Conservar los datos actuales
 
-La conexión Supabase configurada actualmente rechaza el usuario/proyecto. No se confirmó si se debe a pausa, borrado o configuración incorrecta. Recuperar el acceso desde su panel y obtener un respaldo completo de PostgreSQL antes de trasladar datos.
+El 29/11/2026 se confirmó que el proyecto Supabase estaba pausado. Después de reactivarlo, volvieron a cargar sus cuatro productos y se aplicó la configuración pendiente de WhatsApp. Antes de trasladar datos, verificar nuevamente su disponibilidad y obtener un respaldo completo de PostgreSQL.
 
 El backup JSON del panel de dueño no incluye todas las cuentas, contraseñas y tablas: no reemplaza un respaldo completo para una migración. No borrar el proyecto anterior. Si se decide comenzar con una tienda vacía, confirmar expresamente esa decisión antes de hacerlo.
 
@@ -24,7 +24,7 @@ Restaurar los datos en Render antes del primer despliegue que ejecuta `deploy:pr
 ## 2. Cuenta y repositorio
 
 1. Crear o iniciar sesión en [Render](https://dashboard.render.com/).
-2. Crear un repositorio privado en GitHub y subir el contenido de **Ecommerce-v1-produccion** como raíz. `package.json` y `render.yaml` deben quedar en la raíz del repositorio.
+2. Usar el repositorio existente [Falon351/Ecommerce-v1](https://github.com/Falon351/Ecommerce-v1), rama `master`. Su raíz contiene **Ecommerce-v1-produccion**: `package.json` y `render.yaml` están en la raíz, sin una carpeta adicional.
 3. Incluir `public`, `lib`, `db`, `scripts`, `tests`, configuración y documentación. Excluir `.env`, cualquier `.env.*` salvo `.env.example`, `node_modules`, `dist`, `artifacts`, logs y backups. `.gitignore` ya los excluye; revisar antes de subir.
 4. En Render, elegir **New > Blueprint**, conectar ese repositorio y revisar los dos servicios y sus importes.
 

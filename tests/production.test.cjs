@@ -83,6 +83,7 @@ test('production serves compressed versioned assets without session/database wor
     assert.equal(legacy.status,302);
     assert.equal(legacy.headers.location,manifest['/img/images (1).jpg']);
     assert.equal((await get('/missing.js')).status,404);
+    assert.equal((await get('/img/%E0%A4%A')).status,400, 'Malformed encodings do not cause a server error');
     assert.equal((await get('/assets/missing.js')).status,404);
     assert.equal(sessions,0);
     assert.equal(queries.length,0);

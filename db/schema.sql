@@ -76,6 +76,14 @@ CREATE TABLE IF NOT EXISTS recovery_codes (
 );
 CREATE INDEX IF NOT EXISTS recovery_codes_user_idx ON recovery_codes (user_id, created_at DESC);
 
+-- Same columns as connect-pg-simple; available before the first login as well.
+CREATE TABLE IF NOT EXISTS user_sessions (
+  sid VARCHAR PRIMARY KEY,
+  sess JSON NOT NULL,
+  expire TIMESTAMP(6) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS "IDX_user_sessions_expire" ON user_sessions (expire);
+
 -- Support catalog ordering, category joins, filtered orders and code cleanup.
 CREATE INDEX IF NOT EXISTS products_active_created_idx ON products (created_at DESC, id DESC) WHERE active=TRUE;
 CREATE INDEX IF NOT EXISTS products_active_category_idx ON products (category_id) WHERE active=TRUE;

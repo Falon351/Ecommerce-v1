@@ -21,6 +21,8 @@
   let meta = null;
   let session = null;
   let checkoutUserId = null;
+  let checkoutPending = false;
+  let storeRequestId = 0;
   let categories = ['Todos'];
   let products = [];
   let productsById = new Map();
@@ -75,6 +77,7 @@
   }
 
   let moneyFormatter = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+  const orderDateFormatter = new Intl.DateTimeFormat('es-AR', { dateStyle:'medium', timeStyle:'short' });
   const money = (value) => moneyFormatter.format(Number(value) || 0);
   function debounce(callback, delay = 150) {
     let timer;
@@ -94,10 +97,16 @@
   function saveCart() {
     try { localStorage.setItem('pa-cart-v3', JSON.stringify(cart)); } catch {}
   }
+  const messageTimers = new WeakMap();
   function setMessage(id, message, timeout = 2800) {
     const el = $(id); if (!el) return;
+    clearTimeout(messageTimers.get(el));
+    messageTimers.delete(el);
     el.textContent = message;
-    if (timeout) setTimeout(() => { if (el.textContent === message) el.textContent = ''; }, timeout);
+    if (timeout) messageTimers.set(el, setTimeout(() => {
+      if (el.textContent === message) el.textContent = '';
+      messageTimers.delete(el);
+    }, timeout));
   }
 
   const overlay = $('overlay');
@@ -178,7 +187,12 @@
   }, true);
 
   async function refreshStore() {
-    const data = await api('/api/store');
+    const requestId = ++storeRequestId;
+    let data;
+    try { data = await api('/api/store'); }
+    catch (error) { if (requestId === storeRequestId) throw error; return; }
+    // A delayed anonymous response must not replace a newer signed-in catalog.
+    if (requestId !== storeRequestId) return;
     meta = data.store;
     session = data.session;
     categories = data.categories || ['Todos'];
@@ -307,7 +321,7 @@
     $('cartCount').textContent = count;
     $('drawerCount').textContent = count ? `(${count})` : '';
     $('subtotal').textContent = money(cartTotal());
-    $('startCheckout').disabled = !count;
+    $('startCheckout').disabled = checkoutPending || !count;
     $('copyOrder').disabled = !count;
     $('clearCart').disabled = !count;
     cartNeedsRender = true;
@@ -434,16 +448,19 @@
     catch { setMessage('checkoutNote','No se pudo copiar automáticamente.'); }
   });
   $('startCheckout').addEventListener('click', async () => {
-    if (!cartCount() || !validateWholesaleCart()) return;
+    if (checkoutPending || !cartCount() || !validateWholesaleCart()) return;
     const customerName = validateCheckoutName();
     if (!customerName) return;
+    checkoutPending = true;
     $('startCheckout').disabled = true;
     setMessage('checkoutNote','Preparando el pedido…',0);
     let whatsappWindow = null;
+    // Window restrictions must not prevent creating the order or its manual link.
     try {
-      // Open during the click so the API wait does not trigger popup blockers.
       whatsappWindow = window.open('about:blank', '_blank');
       if (whatsappWindow) whatsappWindow.opener = null;
+    } catch { /* The order can still be opened from the confirmation link. */ }
+    try {
       const result = await api('/api/orders/whatsapp', { method:'POST', body:JSON.stringify({ customerName, items:Object.entries(cart).map(([id,qty]) => ({ id, qty })) }) });
       setMessage('checkoutNote',`Solicitud ${result.order.code} creada. `,0);
       const link = document.createElement('a');
@@ -453,12 +470,14 @@
       link.textContent = 'Abrir WhatsApp en otra pestaña ↗';
       $('checkoutNote').append(link);
       // Keep a manual link if the browser blocks the tab or the customer closes it.
-      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(result.whatsappUrl);
+      try {
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(result.whatsappUrl);
+      } catch { /* Keep the saved order and manual link if navigation is blocked. */ }
     } catch (error) {
-      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+      try { if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close(); } catch {}
       setMessage('checkoutNote', error.message, 5000);
     }
-    finally { $('startCheckout').disabled = false; }
+    finally { checkoutPending = false; $('startCheckout').disabled = !cartCount(); }
   });
 
   // Cuenta y navegación
@@ -748,7 +767,7 @@
     $('orderList').innerHTML=orders.slice(0,adminLimits.orders).map((o)=>{
       const busy = pendingOrderUpdates.has(o.id);
       return `<div class="order-row" data-order-id="${safe(o.id)}" data-status="${safe(o.status)}">
-        <div class="order-summary"><strong>${safe(o.code)}</strong><small>${new Date(o.date).toLocaleString('es-AR',{dateStyle:'medium',timeStyle:'short'})} · ${safe(o.customer?.name||'Cliente')}</small><span class="order-role">${safe(o.role==='wholesale'?'Mayorista':o.role==='superadmin'?'Dueño':o.role==='retail'?'Particular':'Sin cuenta')}</span></div>
+        <div class="order-summary"><strong>${safe(o.code)}</strong><small>${orderDateFormatter.format(new Date(o.date))} · ${safe(o.customer?.name||'Cliente')}</small><span class="order-role">${safe(o.role==='wholesale'?'Mayorista':o.role==='superadmin'?'Dueño':o.role==='retail'?'Particular':'Sin cuenta')}</span></div>
         <div class="order-row-actions"><strong class="order-row-total">${money(o.total)}</strong>
           <label class="order-status-label"><span>Estado</span><select data-order-status="${safe(o.id)}" ${busy?'disabled':''}>${orderStatuses.map((s)=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
           ${o.status==='Cancelado'?'':`<button class="order-paid-button" data-mark-paid="${safe(o.id)}" type="button" ${busy||o.status==='Pagado'?'disabled':''}>${busy?'Guardando…':o.status==='Pagado'?'✓ Pagado':'Marcar como pagado'}</button>`}
@@ -807,7 +826,7 @@
   function renderOrderDetail(order) {
     activeOrderId = order.id;
     $('orderDetailTitle').textContent=order.code;
-    $('orderDetailMeta').innerHTML=`<span>${new Date(order.date).toLocaleString('es-AR',{dateStyle:'medium',timeStyle:'short'})}</span><span class="order-status-badge" data-status="${safe(order.status)}">${safe(order.status)}</span>`;
+    $('orderDetailMeta').innerHTML=`<span>${orderDateFormatter.format(new Date(order.date))}</span><span class="order-status-badge" data-status="${safe(order.status)}">${safe(order.status)}</span>`;
     $('orderDetailBody').innerHTML=`
       <section class="order-detail-card" aria-labelledby="orderCustomerTitle">
         <h3 id="orderCustomerTitle">Datos del cliente</h3>

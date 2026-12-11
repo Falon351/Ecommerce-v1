@@ -1,6 +1,4 @@
-require('dotenv').config();
-const bcrypt = require('bcryptjs');
-const { pool } = require('../lib/db');
+const { initializeProduction } = require('./init-production');
 
 const initialProducts = [
   ['Pañales suaves RN', 'Paquete x 36 · Recién nacido', 'Pañales', 12900, 11200, 4, 25, 'Más elegido', '/img/images.jpg', '#e7f3ff'],
@@ -9,32 +7,14 @@ const initialProducts = [
   ['Toallitas delicadas', 'Pack x 80 · Sin alcohol', 'Toallitas', 4900, 3900, 6, 40, '', '/img/images2.jpg', '#e2f4f3']
 ];
 
-(async () => {
-  if (process.env.NODE_ENV === 'production') throw new Error('El seed de demostración está deshabilitado en producción. Usá npm run db:init.');
-  if (!process.env.DATABASE_URL) throw new Error('Falta DATABASE_URL en .env');
-  const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  const adminPassword = String(process.env.ADMIN_PASSWORD || '');
-  if (!adminEmail || adminPassword.length < 8) {
-    throw new Error('Definí ADMIN_EMAIL y ADMIN_PASSWORD (mínimo 8 caracteres) antes de ejecutar el seed.');
-  }
-
+async function seedDevelopment(pool, env = process.env) {
+  if (env.NODE_ENV === 'production') throw new Error('El seed de demostración está deshabilitado en producción. Usá npm run db:init.');
+  // Share the safe initializer: never reset or promote an existing account.
+  await initializeProduction(pool, env);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const hash = await bcrypt.hash(adminPassword, 12);
-    const existingAdmin = await client.query('SELECT id FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1', [adminEmail]);
-    if (existingAdmin.rowCount) {
-      await client.query(`UPDATE users SET role='superadmin',name=$1,dni=$2,password_hash=$3,active=TRUE,updated_at=NOW() WHERE id=$4`, [
-        process.env.ADMIN_NAME || 'Dueño Pañales Ayacucho',
-        process.env.ADMIN_DNI || '00000000',
-        hash,
-        existingAdmin.rows[0].id
-      ]);
-    } else {
-      await client.query(`INSERT INTO users(role,name,email,dni,password_hash,active) VALUES('superadmin',$1,$2,$3,$4,TRUE)`, [
-        process.env.ADMIN_NAME || 'Dueño Pañales Ayacucho', adminEmail, process.env.ADMIN_DNI || '00000000', hash
-      ]);
-    }
+    await client.query('SELECT pg_advisory_xact_lock(724301128)');
 
     for (const category of ['Pañales', 'Toallitas']) {
       await client.query(`INSERT INTO categories(name) VALUES($1) ON CONFLICT DO NOTHING`, [category]);
@@ -51,26 +31,22 @@ const initialProducts = [
       }
     }
 
-    const settings = {
-      whatsapp: process.env.STORE_WHATSAPP || '',
-      instagram: process.env.STORE_INSTAGRAM || '',
-      email: process.env.STORE_EMAIL || ''
-    };
-    for (const [key, value] of Object.entries(settings)) {
-      await client.query(`INSERT INTO settings(key,value) VALUES($1,$2::jsonb) ON CONFLICT (key) DO NOTHING`, [key, JSON.stringify(value)]);
-    }
-
     await client.query('COMMIT');
-    console.log('Datos iniciales creados.');
-    console.log(`Superadmin: ${adminEmail}`);
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
   } finally {
     client.release();
-    await pool.end();
   }
-})().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+}
+
+if (require.main === module) {
+  require('dotenv').config();
+  const { pool } = require('../lib/db');
+  seedDevelopment(pool)
+    .then(() => console.log('Datos de demostración listos. Se conservaron las cuentas y productos existentes.'))
+    .catch(error => { console.error(error.code ? `No se pudo cargar la demostración (${error.code}).` : error.message); process.exitCode = 1; })
+    .finally(() => pool.end());
+}
+
+module.exports = { seedDevelopment };

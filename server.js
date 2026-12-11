@@ -55,6 +55,14 @@ app.use(compression({ threshold: 1024 }));
 assets.install(app);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.body != null && (typeof req.body !== 'object' || Array.isArray(req.body))) {
+    return res.status(400).json({ error: 'La solicitud no es válida.' });
+  }
+  req.body ??= {};
+  next();
+});
 
 // Public contact must remain available even when catalog/session storage is down.
 app.get('/api/contact', async (_req, res) => {
@@ -63,6 +71,7 @@ app.get('/api/contact', async (_req, res) => {
   res.json({ whatsapp });
 });
 
+app.use('/api', verifySameOrigin);
 app.use('/api', session({
   store: new PgSession({ pool, tableName: 'user_sessions', createTableIfMissing: true }),
   name: 'pa.sid',
@@ -99,6 +108,20 @@ function clampInt(value, min = 0, max = Number.MAX_SAFE_INTEGER) {
   if (!Number.isFinite(n)) return min;
   return Math.min(max, Math.max(min, n));
 }
+function recordId(value) {
+  const id = Number(value);
+  if (!/^[1-9]\d*$/.test(String(value)) || !Number.isSafeInteger(id)) {
+    const error = new Error('Identificador inválido.');
+    error.status = 400;
+    throw error;
+  }
+  return id;
+}
+async function discardUploadedImage(publicId) {
+  if (!publicId) return;
+  try { await cloud.destroy(publicId); }
+  catch { console.warn('No se pudo limpiar una imagen que no llegó a guardarse.'); }
+}
 function cleanText(value, max = 200) { return String(value || '').trim().slice(0, max); }
 function publicUser(row) {
   if (!row) return null;
@@ -123,7 +146,6 @@ function verifySameOrigin(req, res, next) {
   if (origin !== expected) return res.status(403).json({ error: 'Origen no permitido.' });
   next();
 }
-app.use('/api', verifySameOrigin);
 // Revalidate persisted sessions so disabled accounts lose access immediately.
 app.use('/api', async (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -356,7 +378,7 @@ app.post('/api/orders/whatsapp', orderLimiter, async (req, res, next) => {
       items.push({ id: String(p.id), name: p.name, qty: item.qty, unitPrice, subtotal });
     }
 
-    const code = `PA-${Date.now().toString().slice(-8)}${crypto.randomInt(10, 99)}`;
+    let code;
     const user = req.session.user || null;
     const customerEmail = normalizeEmail(req.body.customerEmail || user?.email || '');
     const customerPhone = normalizePhone(req.body.customerPhone || user?.phone || '');
@@ -365,10 +387,22 @@ app.post('/api/orders/whatsapp', orderLimiter, async (req, res, next) => {
     const whatsapp = await storeContact.get();
     if (!whatsapp) return res.status(503).json({ error: 'El WhatsApp del negocio todavía no está configurado.' });
 
-    const result = await pool.query(`
-      INSERT INTO orders(code,user_id,customer_name,customer_email,customer_phone,customer_role,items,total)
-      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8) RETURNING id
-    `, [code, user?.id || null, customerName, customerEmail, customerPhone, role, JSON.stringify(items), total]);
+    let result;
+    const serializedItems = JSON.stringify(items);
+    const codeSuffix = crypto.randomInt(10, 100);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      // Keep the existing code format, retrying only a code collision.
+      code = `PA-${Date.now().toString().slice(-8)}${10 + (codeSuffix - 10 + attempt) % 90}`;
+      try {
+        result = await pool.query(`
+          INSERT INTO orders(code,user_id,customer_name,customer_email,customer_phone,customer_role,items,total)
+          VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8) RETURNING id
+        `, [code, user?.id || null, customerName, customerEmail, customerPhone, role, serializedItems, total]);
+        break;
+      } catch (error) {
+        if (error.code !== '23505' || error.constraint !== 'orders_code_key' || attempt === 2) throw error;
+      }
+    }
     const money = (n) => orderMoneyFormatter.format(n);
     const lines = [
       '¡Hola! 👋 Me gustaría hacer este pedido:',
@@ -431,10 +465,12 @@ app.get('/api/admin/products', requireAdmin, async (_req, res, next) => {
 });
 
 app.post('/api/admin/products', requireAdmin, upload.single('image'), async (req, res, next) => {
+  let uploadedPublicId;
+  let saved = false;
   try {
     const name = cleanText(req.body.name, 120);
     const detail = cleanText(req.body.detail, 220);
-    const categoryId = clampInt(req.body.categoryId, 1);
+    const categoryId = recordId(req.body.categoryId);
     const price = clampInt(req.body.price, 0, 1000000000);
     const wholesalePrice = clampInt(req.body.wholesalePrice, 0, 1000000000);
     const wholesaleMin = clampInt(req.body.wholesaleMin, 1, 100000);
@@ -449,25 +485,32 @@ app.post('/api/admin/products', requireAdmin, upload.single('image'), async (req
       const uploaded = await cloud.uploadBuffer(await normalizeProductImage(req.file.buffer));
       imageUrl = uploaded.secure_url;
       imagePublicId = uploaded.public_id;
+      uploadedPublicId = uploaded.public_id;
     }
     const result = await pool.query(`
       INSERT INTO products(name,detail,category_id,price,wholesale_price,wholesale_min,stock,badge,image_url,image_public_id)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id
     `, [name, detail, categoryId, price, wholesalePrice, wholesaleMin, stock, badge, imageUrl, imagePublicId]);
+    saved = true;
     res.status(201).json({ id: String(result.rows[0].id) });
-  } catch (error) { next(error); }
+  } catch (error) {
+    if (!saved) await discardUploadedImage(uploadedPublicId);
+    next(error);
+  }
 });
 
 app.patch('/api/admin/products/:id', requireAdmin, upload.single('image'), async (req, res, next) => {
+  let uploadedPublicId;
+  let saved = false;
   try {
-    const id = clampInt(req.params.id, 1);
+    const id = recordId(req.params.id);
     const currentResult = await pool.query('SELECT * FROM products WHERE id=$1 AND active=TRUE', [id]);
     if (!currentResult.rowCount) return res.status(404).json({ error: 'Producto no encontrado.' });
     const current = currentResult.rows[0];
     const data = {
       name: req.body.name !== undefined ? cleanText(req.body.name,120) : current.name,
       detail: req.body.detail !== undefined ? cleanText(req.body.detail,220) : current.detail,
-      categoryId: req.body.categoryId !== undefined ? clampInt(req.body.categoryId,1) : Number(current.category_id),
+      categoryId: req.body.categoryId !== undefined ? recordId(req.body.categoryId) : Number(current.category_id),
       price: req.body.price !== undefined ? clampInt(req.body.price,0,1000000000) : Number(current.price),
       wholesalePrice: req.body.wholesalePrice !== undefined ? clampInt(req.body.wholesalePrice,0,1000000000) : Number(current.wholesale_price),
       wholesaleMin: req.body.wholesaleMin !== undefined ? clampInt(req.body.wholesaleMin,1,100000) : Number(current.wholesale_min),
@@ -483,16 +526,21 @@ app.patch('/api/admin/products/:id', requireAdmin, upload.single('image'), async
       const uploaded = await cloud.uploadBuffer(await normalizeProductImage(req.file.buffer));
       data.imageUrl = uploaded.secure_url;
       data.imagePublicId = uploaded.public_id;
+      uploadedPublicId = uploaded.public_id;
     }
     await pool.query(`UPDATE products SET name=$1,detail=$2,category_id=$3,price=$4,wholesale_price=$5,wholesale_min=$6,stock=$7,badge=$8,image_url=$9,image_public_id=$10,updated_at=NOW() WHERE id=$11`, [data.name,data.detail,data.categoryId,data.price,data.wholesalePrice,data.wholesaleMin,data.stock,data.badge,data.imageUrl,data.imagePublicId,id]);
+    saved = true;
     if (req.file) await cloud.destroy(current.image_public_id);
     res.json({ ok: true });
-  } catch (error) { next(error); }
+  } catch (error) {
+    if (!saved) await discardUploadedImage(uploadedPublicId);
+    next(error);
+  }
 });
 
 app.delete('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
   try {
-    const id = clampInt(req.params.id, 1);
+    const id = recordId(req.params.id);
     const result = await pool.query('UPDATE products SET active=FALSE,updated_at=NOW() WHERE id=$1 AND active=TRUE RETURNING image_public_id', [id]);
     if (!result.rowCount) return res.status(404).json({ error: 'Producto no encontrado.' });
     await cloud.destroy(result.rows[0].image_public_id);
@@ -521,7 +569,7 @@ app.patch('/api/admin/categories/:id', requireAdmin, async (req, res, next) => {
   try {
     const name = cleanText(req.body.name, 40);
     if (name.length < 2 || name.toLowerCase() === 'todos') return res.status(400).json({ error: 'Nombre inválido.' });
-    const result = await pool.query('UPDATE categories SET name=$1 WHERE id=$2 AND active=TRUE RETURNING id,name', [name, clampInt(req.params.id,1)]);
+    const result = await pool.query('UPDATE categories SET name=$1 WHERE id=$2 AND active=TRUE RETURNING id,name', [name, recordId(req.params.id)]);
     if (!result.rowCount) return res.status(404).json({ error: 'Categoría no encontrada.' });
     res.json({ id:String(result.rows[0].id),name:result.rows[0].name });
   } catch (error) {
@@ -531,7 +579,7 @@ app.patch('/api/admin/categories/:id', requireAdmin, async (req, res, next) => {
 });
 app.delete('/api/admin/categories/:id', requireAdmin, async (req, res, next) => {
   try {
-    const id = clampInt(req.params.id, 1);
+    const id = recordId(req.params.id);
     const used = await pool.query('SELECT COUNT(*)::int AS n FROM products WHERE category_id=$1 AND active=TRUE', [id]);
     if (used.rows[0].n > 0) return res.status(409).json({ error: 'Primero mové los productos de esta categoría a otra.' });
     const result = await pool.query('UPDATE categories SET active=FALSE WHERE id=$1 AND active=TRUE RETURNING id', [id]);
@@ -564,7 +612,7 @@ app.post('/api/admin/wholesalers', requireAdmin, async (req, res, next) => {
 });
 app.patch('/api/admin/wholesalers/:id', requireAdmin, async (req, res, next) => {
   try {
-    const id = clampInt(req.params.id,1);
+    const id = recordId(req.params.id);
     const fields = [];
     const values = [];
     const add = (sql, value) => { values.push(value); fields.push(`${sql}=$${values.length}`); };
@@ -575,8 +623,23 @@ app.patch('/api/admin/wholesalers/:id', requireAdmin, async (req, res, next) => 
     if (req.body.password !== undefined && String(req.body.password).length >= 8) add('password_hash', await bcrypt.hash(String(req.body.password),12));
     if (!fields.length) return res.status(400).json({ error: 'No hay cambios para guardar.' });
     values.push(id);
-    const result = await pool.query(`UPDATE users SET ${fields.join(',')},updated_at=NOW() WHERE id=$${values.length} AND role='wholesale' RETURNING id`, values);
-    if (!result.rowCount) return res.status(404).json({ error: 'Mayorista no encontrado.' });
+    const passwordChanged = fields.some(field => field.startsWith('password_hash='));
+    const client = passwordChanged ? await pool.connect() : pool;
+    try {
+      if (passwordChanged) await client.query('BEGIN');
+      const result = await client.query(`UPDATE users SET ${fields.join(',')},updated_at=NOW() WHERE id=$${values.length} AND role='wholesale' RETURNING id`, values);
+      if (!result.rowCount) {
+        if (passwordChanged) await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Mayorista no encontrado.' });
+      }
+      if (passwordChanged) {
+        await client.query("DELETE FROM user_sessions WHERE sess->'user'->>'id'=$1", [String(id)]);
+        await client.query('COMMIT');
+      }
+    } catch (error) {
+      if (passwordChanged) await client.query('ROLLBACK');
+      throw error;
+    } finally { if (passwordChanged) client.release(); }
     res.json({ ok:true });
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ error: 'Ese correo ya está en uso.' });
@@ -604,14 +667,14 @@ app.patch('/api/admin/orders/:id/status', requireAdmin, async (req, res, next) =
   try {
     const status = cleanText(req.body.status,20);
     if (!orderStatuses.includes(status)) return res.status(400).json({ error: 'Estado inválido.' });
-    const result = await pool.query('UPDATE orders SET status=$1,updated_at=NOW() WHERE id=$2 RETURNING id', [status,clampInt(req.params.id,1)]);
+    const result = await pool.query('UPDATE orders SET status=$1,updated_at=NOW() WHERE id=$2 RETURNING id', [status,recordId(req.params.id)]);
     if (!result.rowCount) return res.status(404).json({ error: 'Solicitud no encontrada.' });
     res.json({ ok:true });
   } catch (error) { next(error); }
 });
 app.delete('/api/admin/orders/:id', requireAdmin, async (req, res, next) => {
   try {
-    const result = await pool.query('DELETE FROM orders WHERE id=$1 RETURNING id', [clampInt(req.params.id,1)]);
+    const result = await pool.query('DELETE FROM orders WHERE id=$1 RETURNING id', [recordId(req.params.id)]);
     if (!result.rowCount) return res.status(404).json({ error: 'Solicitud no encontrada.' });
     res.json({ ok:true });
   } catch (error) { next(error); }

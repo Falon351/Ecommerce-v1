@@ -1,4 +1,3 @@
-require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const { normalizeWhatsapp } = require('../lib/store-contact');
 
@@ -41,6 +40,7 @@ async function initializeProduction(pool, env = process.env) {
 }
 
 if (require.main === module) {
+  require('dotenv').config();
   const { pool } = require('../lib/db');
   initializeProduction(pool)
     .then(() => console.log('Configuración inicial lista. Se conservaron las cuentas y los productos existentes.'))

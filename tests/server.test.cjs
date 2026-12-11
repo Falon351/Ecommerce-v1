@@ -282,3 +282,116 @@ test('recovery code reuse is rejected atomically without changing password', asy
   assert.ok(queries.includes('ROLLBACK'));
   assert.ok(!queries.some(sql => sql.startsWith('UPDATE users')));
 });
+
+test('invalid record identifiers cannot edit or delete the first record', async () => {
+  const { routes } = setup(async () => { throw new Error('Invalid IDs must not reach the database'); });
+  const keys = [
+    'patch /api/admin/products/:id', 'delete /api/admin/products/:id',
+    'patch /api/admin/categories/:id', 'delete /api/admin/categories/:id',
+    'patch /api/admin/wholesalers/:id', 'patch /api/admin/orders/:id/status', 'delete /api/admin/orders/:id'
+  ];
+  for (const key of keys) {
+    for (const id of ['invalid', '0', '-1', '1.9', '1e2', '', '9007199254740993']) {
+      await assert.rejects(routes.get(key)({ params: { id }, body: { name: 'Categoría', status: 'Pagado' } }, response(), fail), { status: 400 });
+    }
+  }
+  await assert.rejects(routes.get('post /api/admin/products')({ body: { name: 'Producto', categoryId: 'invalid' } }, response(), fail), { status: 400 });
+});
+
+test('order code collisions retry safely without changing the displayed format', async () => {
+  const codes = [];
+  const { routes } = setup(async (sql, params) => {
+    if (sql.includes('FROM products')) return { rows: [{ id: 1, name: 'Producto', price: 100, stock: 5 }] };
+    if (sql.includes('FROM settings')) return { rows: [{ value: '5493624662654' }] };
+    if (sql.includes('INSERT INTO orders')) {
+      codes.push(params[0]);
+      if (codes.length === 1) throw Object.assign(new Error('duplicate'), { code: '23505', constraint: 'orders_code_key' });
+      return { rows: [{ id: 7 }] };
+    }
+    throw new Error(sql);
+  });
+  const res = response();
+  await routes.get('post /api/orders/whatsapp')({ body: { customerName: 'Ana Pérez', items: [{ id: '1', qty: 1 }] }, session: {} }, res, fail);
+  assert.equal(res.statusCode, 201);
+  assert.equal(codes.length, 2);
+  assert.notEqual(codes[0], codes[1]);
+  assert.match(res.body.order.code, /^PA-\d{10}$/);
+  assert.equal(res.body.order.code, codes[1]);
+  assert.ok(new URL(res.body.whatsappUrl).searchParams.get('text').includes(codes[1]));
+});
+
+test('order retries are bounded and do not retry unrelated database failures', async () => {
+  for (const [code, constraint, expected] of [['23505', 'orders_code_key', 3], ['23505', 'another_key', 1], ['08006', undefined, 1]]) {
+    let inserts = 0;
+    const { routes } = setup(async sql => {
+      if (sql.includes('FROM products')) return { rows: [{ id: 1, name: 'Producto', price: 100, stock: 5 }] };
+      if (sql.includes('FROM settings')) return { rows: [{ value: '5493624662654' }] };
+      if (sql.includes('INSERT INTO orders')) { inserts++; throw Object.assign(new Error('Database failure'), { code, constraint }); }
+      throw new Error(sql);
+    });
+    await assert.rejects(routes.get('post /api/orders/whatsapp')({ body: { customerName: 'Ana', items: [{ id: '1', qty: 1 }] }, session: {} }, response(), fail), { code });
+    assert.equal(inserts, expected);
+  }
+});
+
+test('wholesaler password changes revoke existing sessions in the same transaction', async () => {
+  const queries = [];
+  const { routes } = setup(async (sql, params) => { queries.push({ sql, params }); return { rowCount: 1, rows: [{ id: 12 }] }; });
+  await routes.get('patch /api/admin/wholesalers/:id')({ params: { id: '12' }, body: { password: 'a-new-password' } }, response(), fail);
+  assert.equal(queries[0].sql, 'BEGIN');
+  assert.match(queries[1].sql, /UPDATE users SET password_hash=/);
+  assert.match(queries[2].sql, /DELETE FROM user_sessions/);
+  assert.equal(queries[2].params[0], '12');
+  assert.equal(queries[3].sql, 'COMMIT');
+  queries.length = 0;
+  await routes.get('patch /api/admin/wholesalers/:id')({ params: { id: '12' }, body: { name: 'Cliente' } }, response(), fail);
+  assert.equal(queries.length, 1, 'Ordinary profile edits need no transaction or session deletion');
+});
+
+test('password reset rolls back if session revocation fails', async () => {
+  const queries = [];
+  const { routes } = setup(async sql => {
+    queries.push(sql);
+    if (sql.startsWith('DELETE FROM user_sessions')) throw new Error('Session database failure');
+    return { rowCount: 1, rows: [{ id: 12 }] };
+  });
+  await assert.rejects(routes.get('patch /api/admin/wholesalers/:id')({ params: { id: '12' }, body: { password: 'a-new-password' } }, response(), fail), /Session database failure/);
+  assert.equal(queries.at(-1), 'ROLLBACK');
+  assert.ok(!queries.includes('COMMIT'));
+});
+
+test('failed product writes remove only the newly uploaded image', async () => {
+  const sharp = require('sharp');
+  const file = { buffer: await sharp({ create: { width: 20, height: 30, channels: 4, background: '#fff' } })
+    .extend({ top: 5, bottom: 5, left: 5, right: 5, background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer() };
+  for (const key of ['post /api/admin/products', 'patch /api/admin/products/:id']) {
+    const removed = [];
+    const { routes } = setup(async sql => {
+      if (sql.startsWith('SELECT * FROM products')) return { rowCount: 1, rows: [{ id: 1, category_id: 1, image_public_id: 'original', image_url: 'old.webp', wholesale_min: 1, stock: 5 }] };
+      if (sql.startsWith('SELECT id FROM categories')) return { rowCount: 1, rows: [{ id: 1 }] };
+      throw new Error('Product write failed');
+    }, {
+      uploadBuffer: async () => ({ secure_url: 'new.webp', public_id: 'new-photo' }),
+      destroy: async id => { removed.push(id); }
+    });
+    await assert.rejects(routes.get(key)({ body: { name: 'Producto', categoryId: '1', price: 100, wholesalePrice: 80 }, params: { id: '1' }, file }, response(), fail), /Product write failed/);
+    assert.deepEqual(removed, ['new-photo']);
+  }
+});
+
+test('missing API bodies become empty objects and non-object bodies are rejected', () => {
+  const { middleware } = setup(async () => { throw new Error('No database access expected'); });
+  const normalize = middleware.find(args => args[0] === '/api' && String(args[1]).includes('req.body ??='))[1];
+  for (const body of [undefined, null, { name: 'Ana' }]) {
+    const req = { body };
+    let continued = false;
+    normalize(req, response(), () => { continued = true; });
+    assert.equal(continued, true);
+    assert.equal(typeof req.body, 'object');
+  }
+  for (const body of [[], 'invalid', 1, true]) {
+    const res = response();
+    normalize({ body }, res, () => { throw new Error('Must reject invalid bodies'); });
+    assert.equal(res.statusCode, 400);
+  }
+});

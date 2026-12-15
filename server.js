@@ -731,7 +731,9 @@ app.use((error, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT || 3000);
-const server = app.listen(port, () => console.log(`Pañales Ayacucho: http://localhost:${port}`));
+const server = app.listen({ port, host: process.env.BIND_HOST || undefined }, () => {
+  console.log(`Pañales Ayacucho: http://${process.env.BIND_HOST || 'localhost'}:${port}`);
+});
 
 async function shutdown() {
   console.log('Cerrando servidor...');

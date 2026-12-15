@@ -29,7 +29,7 @@ Las fotos no se incluyen en Git ni en el build. Una actualización del código n
 
 - Completar el registro del dominio `pañalesayacucho.com.ar` (`xn--paalesayacucho-rnb.com.ar`) y apuntar DNS al VPS.
 - Configurar Nginx y HTTPS; las cookies de producción requieren HTTPS.
-- Instalar un servicio systemd ejecutado como `panales`, con reinicio automático. Exponer solo SSH y HTTP/HTTPS; PostgreSQL y el puerto de Node deben quedar internos.
+- Crear `/var/lib/panales/private` con propietario `panales` y permisos 700. Instalar `deploy/panales.service` en `/etc/systemd/system/`, ejecutar `systemctl daemon-reload` y `systemctl enable --now panales`. El servicio solo escucha en `127.0.0.1:3000`. Verificar con `curl -fsS http://127.0.0.1:3000/api/health` y `ss -lnt sport = :3000`. Nginx debe reenviar Host y X-Forwarded-Proto y permitir 6 MB para las fotos con los campos del formulario.
 - Conectar el Hotmail del negocio mediante OAuth2 para la recuperación de contraseña. Ver [CORREO_MICROSOFT.md](CORREO_MICROSOFT.md). No se instala un servidor de correo en este VPS.
 - Ejecutar como `panales`: `npm run deploy:prepare`. Valida también la escritura del almacenamiento. No exige claves Cloudinary cuando `IMAGE_STORAGE=local`.
 - Probar en el VPS login, alta/reemplazo de foto, catálogo desde celular y pedido a WhatsApp. Medir memoria mientras se suben fotos; 1 GB requiere controlar los picos de uso.

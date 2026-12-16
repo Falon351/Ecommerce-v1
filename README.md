@@ -156,9 +156,11 @@ CLOUDINARY_FOLDER=panales-ayacucho
 
 Las claves privadas quedan únicamente en el servidor.
 
-Las fotos nuevas y los reemplazos de productos deben ser **PNG o WebP con fondo transparente**, de hasta 5 MB y 25 megapíxeles. Al subirlas, el servidor recorta exclusivamente los márgenes transparentes, centra el producto en un lienzo de 800 × 800 con un margen uniforme y lo comprime a WebP. Conserva las proporciones, los colores y la transparencia; las imágenes opacas o vacías se rechazan con un mensaje en el panel.
+En **Cargar producto** y **Cambiar foto**, elegí una foto fija JPG, PNG o WebP de hasta 5 MB y 25 megapíxeles. El navegador conserva las fotos con transparencia. Para paquetes rectangulares sobre fondo liso quita el fondo desde los bordes. En otras fotos opacas usa IA local. Revisá los bordes sobre el cuadriculado y elegí **Usar foto** o **Cancelar**. Si hay dos recortes disponibles podés alternarlos. El servidor valida la transparencia, centra el producto en 800 × 800 y lo comprime a WebP. Las fotos existentes se conservan hasta que las reemplaces.
 
-Este ajuste se realiza una sola vez al cargar la foto, sin procesamiento adicional al abrir el catálogo. No activa la eliminación de fondo con IA de Cloudinary ni sus créditos adicionales. La transparencia debe venir preparada en el archivo; la validación no distingue un fondo dibujado dentro de una imagen parcialmente transparente. Las fotos existentes conservan su aspecto hasta que el dueño las reemplace con **Cambiar foto**.
+La IA se descarga a demanda desde la propia tienda y corre en un Web Worker. Requiere un navegador moderno con WebAssembly SIMD. El catálogo no carga el modelo. El primer recorte con IA descarga unos 8 MB comprimidos, con caché por versión. No se envían fotos a terceros. Para probar con datos simulados, usá `npm run build` y `node scripts/check-cutout.cjs` con Playwright y Chromium disponibles.
+
+Se usa [U²-Net de Qin et al.](https://github.com/xuebinqin/U-2-Net) en su variante pequeña [u2netp.onnx distribuida por rembg](https://github.com/danielgatis/rembg/releases/tag/v0.0.0), sin modificar, y [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). Las licencias y avisos se incluyen en `public/cutout/`. La compilación verifica el SHA-256 del modelo antes de publicarlo.
 
 ### Recuperación de contraseña
 

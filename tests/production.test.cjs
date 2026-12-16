@@ -49,6 +49,19 @@ test('production serves compressed versioned assets without session/database wor
     assert.equal(page.status,200);
     assert.match(page.headers['cache-control'],/no-cache/);
     assert.ok(page.body.toString().includes(manifest['/app.js']));
+    assert.doesNotMatch(page.headers['content-security-policy'], /wasm-unsafe-eval/);
+    const worker = await get(manifest['/cutout/worker.js']);
+    assert.match(worker.headers['content-security-policy'], /wasm-unsafe-eval/);
+    for (const file of ['ort-wasm-simd-threaded.wasm','u2netp.onnx','ort.wasm.bundle.min.mjs']) {
+      const path = manifest['/cutout/'+file];
+      assert.ok(worker.body.toString().includes(path));
+      assert.ok(!page.body.toString().includes(path));
+      const asset = await get(path,{'accept-encoding':'gzip'},'HEAD');
+      assert.equal(asset.status,200);
+      assert.equal(asset.headers['content-encoding'],'gzip');
+      assert.match(asset.headers['cache-control'],/immutable/);
+      if (file.endsWith('.wasm')) assert.match(asset.headers['content-type'],/application\/wasm/);
+    }
     for (const source of ['/app.js','/styles.css','/index.html']) {
       const url = manifest[source] || source;
       const file = path.join(root, 'dist', url.slice(1));

@@ -218,9 +218,9 @@ Todos los días.</h1><p id="heroText">Pañales para adultos y productos de higie
             <div class="admin-card-heading"><div><small>NUEVO PRODUCTO</small><h3>Cargar producto</h3><p>Completá los datos y elegí una imagen desde tu computadora.</p></div></div>
             <form id="createProductForm" class="product-create-form">
               <div class="product-image-picker">
-                <input type="file" id="productImageInput" name="image" accept="image/png,image/webp" aria-describedby="productImageHelp" hidden>
+                <input type="file" id="productImageInput" accept="image/jpeg,image/png,image/webp" aria-describedby="productImageHelp" hidden>
                 <button type="button" id="pickProductImage" class="image-picker-button"><span id="productImagePreview"><b>＋</b><small>Agregar imagen</small></span></button>
-                <small id="productImageHelp">PNG o WebP sin fondo, hasta 5 MB. Al guardar, centramos el producto y ajustamos su tamaño automáticamente.</small>
+                <small id="productImageHelp">JPG, PNG o WebP de hasta 5 MB. Quitamos el fondo en tu dispositivo y centramos el producto al guardar.</small>
               </div>
               <div class="product-form-fields">
                 <label>Nombre<input name="name" placeholder="Ej. Pañales Premium M" required></label>
@@ -292,6 +292,18 @@ Todos los días.</h1><p id="heroText">Pañales para adultos y productos de higie
       </div>
     </div>
   </section>
+
+  <dialog id="photoDialog" aria-labelledby="photoTitle" aria-describedby="photoStatus">
+    <p class="eyebrow">FOTO DEL PRODUCTO</p>
+    <h2 id="photoTitle">Vista previa</h2>
+    <div class="photo-stage"><canvas id="photoCanvas" hidden></canvas></div>
+    <p role="status" id="photoStatus"></p>
+    <button type="button" class="link-button" id="photoMode" hidden>Probar fondo liso</button>
+    <div class="photo-actions">
+      <button type="button" class="secondary-button" id="photoCancel" autofocus>Cancelar</button>
+      <button type="button" class="primary-button" id="photoAccept" disabled>Usar foto</button>
+    </div>
+  </dialog>
 
   <div class="confirm-backdrop" id="confirmBackdrop" hidden>
     <section class="confirm-dialog" id="confirmDialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">

@@ -156,7 +156,7 @@
   }
   document.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', closePanels));
   overlay.addEventListener('click', closePanels);
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && $('confirmBackdrop').hidden) closePanels(); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('photoDialog').open && $('confirmBackdrop').hidden) closePanels(); });
 
   function closeConfirmation(result = false) {
     if ($('confirmBackdrop').hidden) return;
@@ -637,22 +637,39 @@
   $('backupExport').addEventListener('click', () => { window.location.href='/api/admin/backup'; setMessage('backupMessage','Generando respaldo…'); });
 
   $('pickProductImage').addEventListener('click', ()=>$('productImageInput').click());
-  $('productImageInput').addEventListener('change',(event)=>{
+  let editingPhoto = false;
+  async function selectPhoto(input) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || editingPhoto) return;
+    editingPhoto = true;
+    try {
+      const { editPhoto } = await import('/cutout/editor.js');
+      return await editPhoto(file);
+    } catch (error) {
+      console.warn(error);
+      window.alert('No se pudo abrir el editor de fotos. Recargá la página y volvé a intentarlo.');
+    } finally { editingPhoto = false; }
+  }
+  $('productImageInput').addEventListener('change',async (event)=>{
+    const file = await selectPhoto(event.target);
+    if (!file) return;
     if (productPreviewUrl) URL.revokeObjectURL(productPreviewUrl);
-    productPreviewUrl = null;
-    const file=event.target.files?.[0]; selectedProductImage=file||null;
-    if (!file) return $('productImagePreview').innerHTML='<b>＋</b><small>Agregar imagen</small>';
+    selectedProductImage = file;
     productPreviewUrl=URL.createObjectURL(file); $('productImagePreview').innerHTML=`<img src="${productPreviewUrl}" alt="Vista previa"><small>${safe(file.name)}</small>`;
   });
   onSubmit('createProductForm', async (event) => {
+    if (editingPhoto) return;
     event.preventDefault(); const form=event.currentTarget; const fd=new FormData(form);
     fd.set('categoryId',fd.get('category')); fd.delete('category'); if (selectedProductImage) fd.set('image',selectedProductImage);
+    $('pickProductImage').disabled = true;
     try {
       await api('/api/admin/products',{method:'POST',body:fd});
       if (productPreviewUrl) URL.revokeObjectURL(productPreviewUrl);
       productPreviewUrl = null;
       form.reset(); selectedProductImage=null; $('productImagePreview').innerHTML='<b>＋</b><small>Agregar imagen</small>'; setMessage('productCreateMessage','Producto guardado.'); await Promise.all([refreshAdmin(),refreshStore()]);
     } catch(error){ setMessage('productCreateMessage',error.message,5000); }
+    finally { $('pickProductImage').disabled = false; }
   });
 
   const renderAdminSearch = debounce(() => { adminLimits.products = 30; renderAdminProductList(); });
@@ -667,7 +684,7 @@
     });
     $('loadMoreAdminProducts').hidden = filtered.length <= adminLimits.products;
     $('adminProductList').innerHTML=filtered.slice(0,adminLimits.products).map((p)=>`<div class="admin-product-card" data-admin-product="${safe(p.id)}">
-      <div class="admin-product-photo"><img src="${safe(p.image||'/img/logo-ayacucho.png')}" alt="${safe(p.name)}" loading="lazy" decoding="async"><label class="mini-image-upload" title="PNG o WebP sin fondo, hasta 5 MB">Cambiar foto<input type="file" accept="image/png,image/webp" data-product-image="${safe(p.id)}" hidden></label></div>
+      <div class="admin-product-photo"><img src="${safe(p.image||'/img/logo-ayacucho.png')}" alt="${safe(p.name)}" loading="lazy" decoding="async"><label class="mini-image-upload" title="JPG, PNG o WebP de hasta 5 MB. Quitamos el fondo automáticamente.">Cambiar foto<input type="file" accept="image/jpeg,image/png,image/webp" data-product-image="${safe(p.id)}" hidden></label></div>
       <div class="admin-product-main"><div class="admin-product-title"><div><strong>${safe(p.name)}</strong><small>${safe(p.detail||'')}</small></div><button class="icon-danger" data-delete-product="${safe(p.id)}" type="button" aria-label="Eliminar producto" title="Eliminar">${buttonIcons.close}</button></div>
         <div class="admin-product-fields admin-product-fields-5">
           <label>Categoría<select data-product-field="categoryId" data-id="${safe(p.id)}">${adminCategories.map((c)=>`<option value="${safe(c.id)}" ${String(c.id)===String(p.categoryId)?'selected':''}>${safe(c.name)}</option>`).join('')}</select></label>
@@ -683,9 +700,13 @@
   $('adminProductList').addEventListener('change', async (event) => {
     const imageInput=event.target.closest('[data-product-image]');
     if (imageInput?.files?.[0]) {
-      const fd=new FormData(); fd.set('image',imageInput.files[0]);
+      const file = await selectPhoto(imageInput);
+      if (!file) return;
+      const fd=new FormData(); fd.set('image',file);
+      imageInput.disabled = true;
       try { await api(`/api/admin/products/${imageInput.dataset.productImage}`,{method:'PATCH',body:fd}); await Promise.all([refreshAdmin(),refreshStore()]); }
       catch(error){ window.alert(error.message); }
+      finally { imageInput.disabled = false; }
       return;
     }
     const input=event.target.closest('[data-product-field]'); if (!input) return;
